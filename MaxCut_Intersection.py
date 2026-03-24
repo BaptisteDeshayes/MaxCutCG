@@ -1,7 +1,7 @@
 '''
 Code de la formulation quadratique du maxcut avec intersection de sous graphe pour lié les differents sous grpahe lors de la generation de colonne.
 Les intersection sont obligatoire sans quoi la generation de colonne est IPP (donc inutile).
-Model 5 dans Bureau/Latext/LatexTest/MaxCut.pdf 
+Model 5 dans LatexTest/MaxCut.pdf 
 '''
 
 
@@ -27,6 +27,16 @@ def generate_palette(n):
         r, g, b = colorsys.hsv_to_rgb(h, s, v)
         palette.append((int(r*255), int(g*255), int(b*255)))
     return palette
+
+def compute_intersection_set(liste_ensembles):
+    compteur = {}
+
+    for ensemble in liste_ensembles:
+        for element in ensemble:
+            compteur[element] = compteur.get(element, 0) + 1
+
+    # On garde les éléments présents dans au moins 2 ensembles
+    return [element for element, count in compteur.items() if count >= 2]
 
 
 def draw_graph_solution(G, solution):
@@ -127,33 +137,35 @@ def create_test_graph(n_vertices=7):
     return G
 
 
-
+def read_solution(sol):
+    for var in sol:
+        print(f"Variable {var.VarName} = {var.X}")
 
 
 
 
 def solve_original_pb(G, partition):
-    '''Solve de original Problem'''
-
-
-
+    '''Solve de original Problem
+     5.1 in LatexTest/MaxCut.pdf
     '''
-    !!!!!!!!
-    Pas finis, il faut definir I !!!
 
-    Apres ca devrais marcher    
-    '''
 
     m = gp.Model("max_cut_quadratic_with_intersection")
-    m.setParam('OutputFlag', 0)
+    if DEBUG :
+        m.setParam('OutputFlag', 1)
+    else :
+        m.setParam('OutputFlag', 0)
 
     V = list(G.nodes())
+    I = compute_intersection_set(partition)
+    if DEBUG :
+        print("I = ", I)
 
     # x[i,k] binary to know in wich cut is the vertice i of the subgraph k
     x = {}
-    for k in partition:
+    for k in range(len(partition)):
         x[k] = {}
-        for i in k :
+        for i in partition[k] :
             x[k][i] = m.addVar(vtype=GRB.BINARY, name=f"x_{k}_{i}")
 
     # z[i] binary for vertex who are in intersection
@@ -161,19 +173,19 @@ def solve_original_pb(G, partition):
     for i in I:
         z[i] = m.addVar(vtype=GRB.BINARY, name=f"z_{i}")
     
+    
 
     # objective
     m.setObjective(
-        gp.quicksum(
-            G[i][j]['weight'] *
-            (1 - gp.quicksum(x[k, i] + x[k, j] for i,j in G.edges()))
-            for k in partition
-        ),
+        gp.quicksum( 
+            gp.quicksum(G[i][j]["weight"]*(x[k][i]+x[k][j] -2*x[k][i]*x[k][j]) 
+                                 for (i,j) in list(combinations(partition[k],2)) if G.has_edge(i, j) ) 
+            for k in range(len(partition))),
         GRB.MAXIMIZE
     )
 
-    for k in partition:
-        for i in (I and partition[k]):
+    for k in range(len(partition)):
+        for i in compute_intersection_set([I,partition[k]]):
             m.addConstr(
                 x[k][i]  == z[i],
                 name=f"intersection_of_{i}_in_{k}"
@@ -184,15 +196,11 @@ def solve_original_pb(G, partition):
     if m.status != GRB.OPTIMAL:
         raise ValueError("No optimal solution found.")
 
-    # reconstruct partition
-    partition = [set() for _ in range(k)]
+    print("Optimal objective:", m.ObjVal)
 
-    for u in V:
-        for c in range(k):
-            if x[u, c].X > 0.5:
-                partition[c].add(u)
+    read_solution(m.getVars())
 
-    return partition, m.objVal
+    return m.objVal
 
 
 
@@ -209,6 +217,9 @@ if __name__ == "__main__":
             print(f"  ({u}, {v}): {data['weight']}")
 
     #Sous graphes
-    partition = [{1, 2, 3, 0}, {3, 4, 5, 6}]
+    partition = [{1, 2, 3, 0}, {3, 0, 4, 5, 6}]    
+
+    solve_original_pb(G,partition)
+    
 
     draw_graph(G, partition)

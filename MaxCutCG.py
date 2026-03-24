@@ -1,4 +1,5 @@
 '''
+Generer par IA
 Parse le graph d'un instance et resout le macut sur ce graphe.
 Formulation 1 du pdf Bureau/MaxCut/MaxCut.pdf (je crois)
 '''

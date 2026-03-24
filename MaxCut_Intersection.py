@@ -18,6 +18,15 @@ from gurobipy import GRB
 
 DEBUG = True
 
+
+
+############################################################
+################
+#####       Utils
+################
+############################################################
+
+
 def generate_palette(n):
     palette = []
     for i in range(n):
@@ -66,8 +75,9 @@ def draw_graph(G, partition=None, filename=None):
     ----------
     G : networkx.Graph
         Graph to draw.
-    partition : dict, optional
-        Mapping node -> {0,1} indicating the cut assignment.
+    partition : List[set(int)]
+        execmple : [{1, 2, 3, 0}, {3, 0, 4, 5}, {6,2}]
+        
     """
 
 
@@ -138,15 +148,55 @@ def create_test_graph(n_vertices=7):
 
 
 def read_solution(sol):
+    '''
+    read a solution of gurobi and return a partition
+
+    Parameters
+    ----------
+    sol : List[Var]
+        values of the variables given by gurobi after resolution
+
+
+    Output
+    ----------
+    solution : Liste[set{int}]
+        two set who determine wich node is in the first node or the second
+    '''
+    cut_0 = set()
+    cut_1 = set()
     for var in sol:
         print(f"Variable {var.VarName} = {var.X}")
+        if var.VarName.startswith("x_"):
+            if var.X > 0.5 :
+                cut_1.add(int(var.VarName.split("_")[-1]))
+            else : 
+                cut_0.add(int(var.VarName.split("_")[-1]))
+                
+        
+    return [cut_0,cut_1]
 
 
 
+
+
+
+############################################################
+################
+#####       Original Formulation (5.1)
+################
+############################################################
 
 def solve_original_pb(G, partition):
     '''Solve de original Problem
      5.1 in LatexTest/MaxCut.pdf
+
+
+     Parameters
+    ----------
+    G : networkx.Graph
+        Graphe of the problem
+    partition : list{set(int)}
+        decomposition en sous graphe        
     '''
 
 
@@ -198,17 +248,95 @@ def solve_original_pb(G, partition):
 
     print("Optimal objective:", m.ObjVal)
 
-    read_solution(m.getVars())
+    draw_graph(G,read_solution(m.getVars()), "solution")
 
     return m.objVal
 
 
+############################################################
+################
+#####       Column Generation
+################
+############################################################
+
+
+def pricing(G,V,I,mu,pi):
+    '''
+    Solve the pricing problem
+    5.3 in LatexTest/MaxCut.pdf
+
+
+    Parameters
+    ----------
+    G : networkx.Graph
+        Graphe of the problem
+    V : set(int)
+        set on the vertice in the subgraphe k
+    I : set(int)
+        set ont he vertice in the graphe who are in many subgraph
+    mu : dict int -> float
+        value of duals variables mu
+    pi : float
+        value of dual variable pi  
+
+    Output
+    ----------
+    column : dict 
+        Mapping node -> {0,1} indicating the cut assignment.
+    '''
+
+
+    pricing = gp.Model("pricing_problem")
+    if DEBUG :
+        pricing.setParam('OutputFlag', 1)
+    else :
+        pricing.setParam('OutputFlag', 0)
+
+    x = {}
+    for i in V:
+        x[i] = pricing.addVar(vtype=GRB.BINARY, name=f"x_{i}")
+
+    pricing.setObjective(
+        gp.quicksum(G[i][j]["weight"]*(x[i]+x[j]-2*x[i]*x[j]) for (i,j) in list(combinations(V,2)) if G.has_edge(i, j))
+        - gp.quicksum(mu[i]*x[i] for i in compute_intersection_set([I,V]))
+        - pi,
+        GRB.MAXIMIZE
+    )
+
+
+    pricing.optimize()
+
+    if pricing.status != GRB.OPTIMAL:
+        raise ValueError("No optimal solution found.")
+
+    if DEBUG:
+        print("Optimal objective:", pricing.ObjVal)
+
+    column = {}
+    for v in pricing.getVars() :
+        column[int(v.VarName.split("_")[-1])]= v.X
+
+
+    if DEBUG:
+        print("pricing solution : ",column)
+
+    return pricing.objVal, column
+    
 
 
 
+
+
+
+############################################################
+################
+#####       Main
+################
+############################################################
 
 if __name__ == "__main__":
     G = create_test_graph()
+    
     print("Test graph created with vertices:", list(G.nodes()))
 
     if DEBUG:
@@ -217,9 +345,16 @@ if __name__ == "__main__":
             print(f"  ({u}, {v}): {data['weight']}")
 
     #Sous graphes
-    partition = [{1, 2, 3, 0}, {3, 0, 4, 5, 6}]    
+    partition = [{1, 2, 3, 0}, {3, 0, 4, 5, 6}]  
+
+    draw_graph(G, partition)  
 
     solve_original_pb(G,partition)
+
+
+    print("_"*60)
+
+    pricing(G,{1,2,3,4},{3},{3:1},2)
     
 
-    draw_graph(G, partition)
+    

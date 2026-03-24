@@ -1,0 +1,415 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.5cm]{geometry} % réduit les marges
+\usepackage{amsmath, amssymb}
+\usepackage{lipsum} % pour du texte d'exemple (vous pouvez supprimer)
+\usepackage{titling} % pour personnaliser le titre
+\usepackage{xcolor} %ecrire en couleurs
+\usepackage{todonotes} % pour faire des listes de tâches
+
+
+\usepackage[backend=biber,style=numeric]{biblatex}
+\addbibresource{biblio.bib}
+
+
+
+% --- Titre personnalisé ---
+\pretitle{\begin{center}\LARGE\bfseries}
+\posttitle{\par\end{center}\vskip 0.5em}
+\preauthor{\begin{center}\large}
+\postauthor{\par\end{center}}
+\predate{\begin{center}\large}
+\postdate{\par\end{center}}
+
+\title{Max-Cut Decomposition }
+\author{Deshayes Baptiste}
+\date{\today}
+
+% --- Style abstract avec barres ---
+\usepackage{framed}
+\newenvironment{myabstract}{
+  \begin{center}
+  \begin{minipage}{0.95\textwidth}
+  \vspace{0.5em}
+  \hrule height 1pt
+  \vspace{0.5em}
+  \bfseries Abstract
+  \vspace{0.5em}
+  \hrule height 1pt
+  \vspace{0.5em}
+  }{
+  \vspace{0.5em}
+  \hrule height 1pt
+  \end{minipage}
+  \end{center}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{myabstract}
+\textcolor{blue}{
+We study the binary quadratic optimization problem and show that, in the absence of complicating constraints, the Dantzig--Wolfe reformulation offers no computational advantage. Therefore, column generation would be redundant.
+}
+\end{myabstract}
+
+\section{Quadratic Non-Constrained Formulation}
+
+\subsection{Original Formulation}
+
+We consider the following binary quadratic optimization problem:
+
+\begin{align*}
+\max \quad & \sum_{i=1}^{n} \sum_{j=i+1}^{n} w_{ij} ( x_i + x_j - 2x_i x_j) \\
+\text{s.t.} \quad & x \in \{0,1\}^n
+\end{align*}
+
+\subsection{Dantzig--Wolfe Reformulation}
+
+Applying a Dantzig--Wolfe reformulation, any feasible solution can be expressed as a convex combination of extreme points $x^p$, $p \in \mathcal{P}$. The reformulated master problem is:
+
+\begin{align*}
+\max \quad 
+& \sum_{p \in \mathcal{P}} \lambda_p 
+\left( 
+\sum_{i=1}^{n} \sum_{j=i+1}^{n} 
+w_{ij} ( x_i^p + x_j^p - 2x_i^p x_j^p)
+\right) \\
+\text{s.t.} \quad 
+& \sum_{p \in \mathcal{P}} \lambda_p = 1 \quad [\pi_0] \\
+& \lambda_p \geq 0, \quad \forall p \in \mathcal{P}
+\end{align*}
+
+Since the original problem has no complicating constraints, the set $\mathcal{P}$ includes all binary feasible solutions.
+
+
+
+\subsection{Pricing Problem}
+
+The reduced cost of a column corresponding to solution $x$ is given by:
+
+\begin{align*}
+\max \quad 
+& \sum_{i=1}^{n} \sum_{j=i+1}^{n} 
+w_{ij} ( x_i + x_j - 2x_i x_j) - \pi_0 \\
+\text{s.t.} \quad 
+& x \in \{0,1\}^n
+\end{align*}
+
+\noindent Observe that the pricing problem is identical to the original formulation, 
+except for the constant term $\pi_0$, which does not affect the structure 
+of the optimization problem.\\
+
+\noindent Therefore, solving the pricing problem is equivalent to solving 
+the original problem itself. Consequently, the Dantzig--Wolfe 
+reformulation offers no computational advantage in this case, 
+and column generation would be redundant.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\section{Quadratic Linearly-Constrained Formulation}
+
+\subsection{Original Formulation}
+
+This formulation is based on the generalization of the Max-$k$-Cut problem in \cite{maxk}, where we may choose $k=2$ and $\mathcal{C} = \{1,2\}$:
+
+\begin{align*}
+    \max \quad & \sum_{u,v \in E} w_{uv} \left( 1 - \sum_{c \in \mathcal{C}} x_{uc}x_{vc} \right) \\
+    \text{s.t.} \quad & \sum_{c \in \mathcal{C}} x_{uc} = 1, \quad \forall u \in V \\
+    & x \in \{0,1\}^{n \times k}
+\end{align*}
+
+\subsection{Dantzig-Wolfe Reformulation}
+
+Here we present the relaxation of the Dantzig--Wolfe reformulation, where the integrality constraints on the $\lambda_p$ variables are relaxed. The master problem is:
+
+\begin{align*}
+    \max \quad & \sum_{p \in \mathcal{P}} \lambda_p \left( \sum_{u,v \in E} w_{uv} \left( 1 - \sum_{c \in \mathcal{C}} x_{uc}^p x_{vc}^p \right) \right) \\
+    \text{s.t.} \quad & \sum_{p \in \mathcal{P}} \lambda_p \left( \sum_{c \in \mathcal{C}} x_{uc}^p \right) = 1 , \quad & \forall u \in V \quad & [\mu_u] \\
+     & \sum_{p \in \mathcal{P}} \lambda_p = 1, \quad  & & [\pi_0] \\
+     & \lambda_p \geq 0 \quad &\forall p \in \mathcal{P} &
+\end{align*}
+
+\subsection{Pricing}
+
+We can now formulate the pricing problem, which consists of finding a new column (i.e., a new solution $x$) with a positive reduced cost. Following Bettiol et al. \cite{bettiol_mining}, the pricing problem can be expressed as:
+
+\begin{align*}
+    \max \quad & \sum_{u,v \in E} w_{uv} \left( 1 - \sum_{c \in \mathcal{C}} x_{uc}x_{vc} \right) - \sum_{u \in V} \mu_u \left(\sum_{c\in \mathcal{C}} x_{uc}\right) - \pi_0  \\
+     & x \in \{0,1\}^{n \times k}
+\end{align*}
+
+\noindent All variables are binary, so the linear term can be replaced by a quadratic term, allowing the pricing problem to be formulated as a max-cut problem with modified weights.\\
+
+\noindent The considered configuration satisfies the Integrality Property on the Pricing Problem (IPP), as defined in \cite{DWR_for_BQP}. Indeed, integrality is enforced by the constraints.
+
+\[
+\sum_{c \in \mathcal{C}} x_{uc} = 1, \quad \forall u \in V,
+\]
+
+\noindent These constraints define a simplex for each vertex $u$, whose extreme points are binary vectors. Therefore, the linear relaxation of the pricing problem always admits an optimal integer solution. Consequently, solving the pricing problem as an integer program does not improve the bound obtained from its continuous relaxation, and the Dantzig--Wolfe reformulation does not strengthen the master problem relaxation. Hence, this configuration is discarded.
+
+
+
+\section{SubGraph Decomposition}
+
+    \textcolor{blue}{Decomposition discussed with Lucas: create several subgraphs and solve a max-cut problem on each subgraph. This will produce groups of nodes that we can include in the master problem and solve. Constraints must be added to ensure that nodes appearing in multiple groups cannot be selected simultaneously, which will generate dual variables that should influence the max-cut solutions of the subgraphs.}
+
+
+
+\subsection{Original Formulation}
+
+    Variables :
+    \[
+    x_{ri}^k =
+    \begin{cases}
+    1 & \text{if the cut $k$ of the subgraph $r$ is in the cut $i$ in the original graph} \\
+    0 & \text{else}
+    \end{cases}
+    \]
+
+   % \textcolor{blue}{On suppose que la coupe $x_{ri}^{k}$ est choisi et viens avec son complementaire (qui n'a pas de variable lui correspondant )} \\
+    with 
+    \begin{align*}
+        G &= (V,E) \quad & \text{(original graph)} \\
+        r &\in \{1, \dots, l\} \quad & \text{(number of subgraphs)} \\
+        i &\in \{1,2 \} \quad & \text{(number of cut in the original graph)} \\
+        k &\in C_r \quad & \text{(set of cut in the subgraph $r$ ($r \in \{1, \dots, l\}$))}
+    \end{align*}
+
+    Data : 
+
+    \begin{align*}
+        w_{rs}^{kk'}, \quad & \text{the weight of the edge between the cut $k$ of the subgraph $r$ and the cut $k'$ of the subgraph $s$} \\
+    \end{align*}
+
+
+
+
+    \begin{align*}
+        \max \quad &  \sum_{1 \le r < s \le l} \quad \sum_{k \in C_r} \sum_{k' \in C_s} w_{rs}^{kk'} \left(y_r^k y_s^{k'} - \sum_{i \in \{1,2\}} x_{ri}^{k} x_{si}^{k'} \right)   \\
+        \text{s.t} \quad & \sum_{i \in \{1,2\}} x_{ri}^{k} = y_r^k & \forall r \in \{1,\dots, l\},\ \forall k \in C_r \quad & [\mu_{rk}]\\
+        & y_r^{2k-1}= y_r^{2k} & \forall r \in \{1, \dots, l\},\ \forall k \in \{1, \dots, \frac{|C_r|}{2}\} \quad & [\rho_{rk}] \\
+        &  \sum_{k = 1}^{\frac{|C_r|}{2}} y_r^{2k-1}  = 1 & \forall r \in \{1, \dots, l\} \quad & [\eta_r] \\
+        & x_{ri}^{k} \in \{0,1\} & \forall r, k, i \quad\\
+        & y_r^k \in \{0,1\} & \forall r, k \quad
+    \end{align*}
+
+
+
+
+\subsection{Dantzig-Wolfe Reformulation}
+
+    We can apply a Dantzig--Wolfe reformulation to the original problem by expressing any feasible solution as a convex combination of extreme points. The resulting problem is:
+
+    \begin{align*}
+        \max \quad & \sum_{p \in \mathcal{P}} \lambda_p \left( \sum_{1 \le r \le s \le l} \quad \sum_{k \in C_r} \sum_{k' \in C_s} w_{rs'}^{kk'} \left(y_{rk}^p y_{sk'}^{p} - \sum_{i \in \{1,2\}} x_{rik}^{p} x_{sik'}^{p} \right)  \right) \\
+        \text{s.t} \quad &   \sum_{p \in \mathcal{P}} \lambda_p \left(\sum_{i \in \{1,2\}} x_{rik}^{p} - y_{rk}^{p} \right) =0   & \forall r \in \{1,\dots, l\},\ \forall k \in C_r \quad & [\mu_{rk}]\\
+        & \sum_{p \in \mathcal{P}} \lambda_p \left( y_{r,2k-1}^{p} - y_{r,2k}^{p} \right) = 0 & \forall r \in \{1, \dots, l\},\ \forall k \in \{1, \dots, \frac{|C_r|}{2}\} \quad & [\rho_{rk}]\\
+        & \sum_{p \in \mathcal{P}} \lambda_p \left( \sum_{k = 1}^{\frac{|C_r|}{2}} y_{r,2k-1}^{p}  \right) = 1 & \forall r \in \{1, \dots, l\} \quad & [\eta_r] \\
+        & \sum_{p \in \mathcal{P}} \lambda_p  = 1 &  & [\pi_0]  \\
+        & \lambda_p \in \{0,1\} & \forall p \in \mathcal{P}
+    \end{align*}
+
+   
+
+\subsection{Dual}
+
+    \begin{align*}
+        \min \quad & \sum_{r=1}^l \eta_r + \pi_0 \\
+        \text{s.t} \quad & \sum_{r = 1}^l \sum_{k \in C_r} \mu_{rk} \left( \sum_{i \in \{1,2\}} x_{rik}^{p} - y_{rk}^{p} \right) + \sum_{r=1}^l \sum_{k = 1}^{\frac{|C_r|}{2}} \rho_{rk} \left( y_{r,2k-1}^{p} - y_{r,2k}^{p} \right)  &\forall p \in \mathcal{P} \\
+        & + \sum_{r=1}^l \eta_r \left( \sum_{k = 1}^{\frac{|C_r|}{2}} y_{r,2k-1}^{p}  \right) + \pi_0  \geq  \sum_{1 \le r \le s \le l} \quad \sum_{k \in C_r} \sum_{k' \in C_s} w_{rs}^{kk'} \left(y_{rk}^p y_{sk'}^{p} - \sum_{i \in \{1,2\}} x_{rik}^{p} x_{sik'}^{p} \right)   \\
+        & \mu_{rk} \in \mathbb{R} \quad & \forall r, k \\
+        & \rho_{rk} \in \mathbb{R} \quad & \forall r, k \\
+        & \eta_r \in \mathbb{R} \quad & \forall r \\
+        & \pi_0 \in \mathbb{R}
+    \end{align*}
+
+
+    We search for a violated constraint in the dual, which corresponds to finding a new column in the primal. The reduced cost of a column corresponding to solution $x$ is given by:
+
+    \begin{align*}
+        \max \quad & \sum_{1 \le r \le s \le l} \quad \sum_{k \in C_r} \sum_{k' \in C_s} w_{rs}^{kk'} \left(y_{rk} y_{sk'} - \sum_{i \in \{1,2\}} x_{rik} x_{sik'} \right) -  \sum_{r = 1}^l \sum_{k \in C_r} \mu_{rk} \left( \sum_{i \in \{1,2\}} x_{rik} - y_{rk}  \right)  -  \\
+        & \sum_{r=1}^l \sum_{k = 1}^{\frac{|C_r|}{2}} \rho_{rk} \left( y_{r,2k-1} - y_{r,2k} \right)  - \sum_{r=1}^l \eta_r \left( \sum_{k = 1}^{\frac{|C_r|}{2}} y_{r,2k-1}  \right) - \pi_0 \\
+        & x_{rik} \in \{0,1\} \quad & \forall r, i, k \\
+        & y_{rk} \in \{0,1\} \quad & \forall r, k
+    \end{align*}
+
+
+\subsection{Sub-Problem}
+
+    For each $r \in \{1, \dots, l\}$, we have a subproblem corresponding to finding a new cut in the subgraph $G_r$ that can be added to the master problem. The objective of the subproblem is to identify a cut with a positive reduced cost, which may potentially improve the solution of the master problem.
+
+    \noindent Since we have a subproblem for each subgraph, we can fix the index $r$ and, when searching for a new cut independently of the other cuts in this subgraph, we can also fix the index $k$. This allows us to search for a new cut in the subgraph $G_r$ to be added to the master problem.\\
+    Thus, we can replace the variable $y_r^k$ with $1$ in the objective function and write the subproblem as follows:
+    
+
+
+    \begin{align*}
+        \max \quad & \sum_{s \neq r} \sum_{k' \in C_s} w_{rs}^{kk'} \left( y_{s}^{k'} - \sum_{i \in \{1,2\}} x_{rik} x_{sik'} \right) - \mu_{rk} \left(  \underbrace{\sum_{i \in \{1,2\}} x_{rik} - 1 }_{\textcolor{red}{0 ?}}  \right)  - \pi_0
+    \end{align*}
+
+    \textcolor{red}{If we could eliminate the remaining $y$ variable, that would be great, but I am not sure how to remove it from the objective (and under what conditions would this be allowed).}
+
+
+\section{ILP with Intersection}
+
+\subsection{Original Problem}
+
+    Let $ G = (V,E) $ be an undirected graph, with $K$  subgraph $G_k = (V_k,E_k)$ such that :
+    \begin{equation*}
+        E = \bigcup_{k = 1}^{K} E_k
+    \end{equation*}
+
+    Where vertex sets $V_k$ may overlap.
+
+    The linear formulation of a maxcut problem with $K$ subgraph can be writte as :
+
+    \begin{align*}
+        \max \quad & \sum_{k=1}^{K} \sum_{(i,j) \in E_k} w_{ij} y_{ij}^k \\
+        \text{s.t} \quad & y_{ij}^k \le x_i^k+x_j^k  & \forall k, \forall (i,j) \in E_k \\
+        & y_{ij}^k \le 2 -x_i^k-x_j^k & \forall k, \forall (i,j) \in E_k \\
+        & y_{ij}^k \ge x_i^k-x_j^k & \forall k, \forall (i,j) \in E_k \\
+        & y_{ij}^k \ge x_j^k - x_i^k  & \forall k, \forall (i,j) \in E_k \\
+        & x_i^k = z_i & \forall k, \forall i \in \mathcal{I} \cap V_k \\
+        & x_i^k \in \{0,1\} \quad & \forall k, \forall i \in V_k \\
+        & y_{ij}^k \in \{0,1\} \quad & \forall k, \forall (i,j) \in E_k \\
+        & z_i^k \in \{0,1\} \quad & \forall i \in \mathcal{I}, \forall k 
+    \end{align*}
+
+
+
+    where 
+    \[
+    \mathcal{I} = \{ i \in V | i \in V_k \text{for more than one component} \}
+    \]
+
+
+    \[
+    x_i^k =
+    \begin{cases}
+    1 & \text{if the vertex $i \in V_k$ is in the cut 1} \\
+    0 & \text{else}
+    \end{cases}
+    \]
+
+    \[
+    y_{ij}^k =
+    \begin{cases}
+    1 & \text{if the edge $(i,j) \in E_k$ is cut } \\
+    0 & \text{else}
+    \end{cases}
+    \]
+
+    \[
+    z_{i}^k =
+    \begin{cases}
+    1 & \text{if if the vertex $i \in V_k \cap \mathcal{I} $ is in the cut 1 } \\
+    0 & \text{else}
+    \end{cases}
+    \]
+
+
+    
+    
+
+
+\subsection{Dantzig-Wolfe Reformulation}
+
+    With $(x^p,y^p)$  one of the $\mathcal{P}$ extrems points of the problem below we can we can reformulate it with the Dantzig-Wolfe one as : 
+
+
+    \begin{align*}
+        \max \quad & \sum_{k=1}^{K} \sum_{p \in P_k} \lambda_{kp} \left(  \sum_{(i,j) \in E_k} w_{ij} y_{ij}^{kp}  \right) \\
+        \text{s.t} \quad & \sum_{p \in P_k} \lambda_{kp} xi^{kp} = z_i & \forall k, \forall i \in \mathcal{I} \cap V_k  \quad& [\mu_{ik}]\\
+        & \sum_{p \in P_k} \lambda_{kp} = 1 & \forall k \quad & [\pi_0] \\
+        & \lambda_{kp} \ge 0 & \forall k, \forall p \in P_k \quad \\
+        & z_i \in \{0,1\} & \forall i \in \mathcal{I}  \quad
+    \end{align*}
+
+
+\subsection{Pricing problem}
+
+    To generate a new columns for subgraph $k$ we can solve :
+
+    \begin{align*}
+        \max \quad &\sum_{(i,j) \in E_k} w_{ij}y_{ij}^k - \sum_{i \in \mathcal{I}\cap V_k} \mu_{ik} x_{i}^k - \pi_0 \\
+        \text{s.t} \quad & y_{ij}^k \le x_i^k+x_j^k  &  \forall (i,j) \in E_k \\
+        & y_{ij}^k \le 2 -x_i^k-x_j^k &  \forall (i,j) \in E_k \\
+        & y_{ij}^k \ge x_i^k-x_j^k &  \forall (i,j) \in E_k \\
+        & y_{ij}^k \ge x_j^k - x_i^k  & \forall (i,j) \in E_k \\
+        & x_i^k \in \{0,1\} \quad &  \forall i \in V_k \\
+        & y_{ij}^k \in \{0,1\} \quad & \forall (i,j) \in E_k \\
+    \end{align*}
+
+
+    and we can rewritte with a quadratic formulation : 
+
+    \begin{align*}
+        \max \quad  & \sum_{(i,j) \in E_k} w_{ij} \left( x_i^k + x_j -2x_i^k x_j^k \right) - \sum_{i \in \mathcal{I} \cap V_k} \mu_{ik} x_i^k - \pi_0 \\
+        \text{s.t} \quad & x_i^k \in \{0,1\} & \forall i \in V_k
+    \end{align*}
+
+
+\section{QBP with Intersection}
+
+    Like in the linear one let $ G = (V,E) $ be an undirected graph, with $K$  subgraph $G_k = (V_k,E_k)$ such that :
+    \begin{equation*}
+        E = \bigcup_{k = 1}^{K} E_k
+    \end{equation*}
+    \[
+    \mathcal{I} = \{ i \in V | i \in V_k \text{for more than one component} \}
+    \]
+
+
+\subsection{Original Problem}
+
+    Such that we have intersection betwin the differents $k$ subgraph, we can write the problem with the following quadratic formulation : 
+
+    \begin{align*}
+        \max \quad & \sum_{k=1}^{K} \sum_{(i,j) \in E_k} w_{ij} ( x_i^k + x_j^k - 2x_i^k x_j^k) \\
+        \text{s.t} \quad & x_i^k = z_i & \forall k, \forall i \in \mathcal{I} \cap V_k \\
+        & x_i^k \in \{0,1\} & \forall k, \forall i \in V_k \\
+        & z_i \in \{0,1\} & \forall i \in \mathcal{I}
+    \end{align*}
+
+
+\subsection{DWR}
+
+
+
+
+    \begin{align*}
+        \max \quad & \sum_{k=1}^{K} \sum_{p \in Pk} \lambda_{pk} \left( w_{ij} ( x_i^{kp} + x_j^{kp} - 2x_i^{kp} x_j^{kp}) \right)\\
+        \text{s.t} \quad & \sum_{p \in P_k} \lambda_{pk} x_i^{kp} = z_i & \forall k, \forall i \in \mathcal{I} \cap V_k \quad  & [\mu_{ik}]\\
+        & \sum_{p \in P_k } \lambda_{pk} = 1 & \forall k \quad  & [\pi_0] \\
+        & \lambda_{pk} \ge 0 & \forall k, \forall p \in P_k \\
+        & z_i \in \{0,1\} &  \forall i \in \mathcal{I}
+    \end{align*}
+
+
+
+\subsection{pricing}
+
+    For each subgraph $k$ we can write the following pricing problem : 
+    
+
+    \begin{align*}
+        \max \quad & \sum_{(i,j) \in E_k} w_{ij} \left( x_i^k + x_j -2x_i^k x_j^k \right) - \sum_{i \in \mathcal{I} \cap V_k} \mu_{ik} x_i^k - \pi_0 \\
+        \text{s.t} \quad & x_i^k \in \{0,1\} & \forall i \in V_k
+    \end{align*}
+
+
+
+
+
+    % Si probleme avec le .bib faire biber MaxCut dans le terminale, puis recompilé le .tex   (cela ajoutera les references dans le .tex)
+    \printbibliography 
+
+
+
+\end{document}

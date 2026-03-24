@@ -1,0 +1,214 @@
+'''
+Code de la formulation quadratique du maxcut avec intersection de sous graphe pour lié les differents sous grpahe lors de la generation de colonne.
+Les intersection sont obligatoire sans quoi la generation de colonne est IPP (donc inutile).
+Model 5 dans Bureau/Latext/LatexTest/MaxCut.pdf 
+'''
+
+
+import numpy as np
+from itertools import combinations
+import networkx as nx
+from scipy.optimize import linprog
+import matplotlib
+import matplotlib.pyplot as plt
+import colorsys
+import gurobipy as gp
+from gurobipy import GRB
+
+
+DEBUG = True
+
+def generate_palette(n):
+    palette = []
+    for i in range(n):
+        h = i / n
+        s = 0.7
+        v = 0.9
+        r, g, b = colorsys.hsv_to_rgb(h, s, v)
+        palette.append((int(r*255), int(g*255), int(b*255)))
+    return palette
+
+
+def draw_graph_solution(G, solution):
+    """Draw the graph with the given solution (partition) and save or show it.
+
+    Parameters
+    ----------
+    G : networkx.Graph
+        Graph to draw.
+    solution : dict
+        Mapping node -> {0,1} indicating the cut assignment.
+    """
+    partition = [set(), set()]
+    for node, side in solution.items():
+        partition[side].add(node)
+
+    print("Solution partition:", partition)
+
+    draw_graph(G, partition, "solution.png")
+
+
+
+def draw_graph(G, partition=None, filename=None):
+    """Draw the graph (optionally colored by partition) and save or show it.
+
+    Parameters
+    ----------
+    G : networkx.Graph
+        Graph to draw.
+    partition : dict, optional
+        Mapping node -> {0,1} indicating the cut assignment.
+    """
+
+
+    pos = nx.spring_layout(G, seed=42)
+    if partition is None:
+        node_colors = "lightblue"
+    else:
+        nb_node = len(G.nodes())
+        node_colors = [None] * nb_node  # Initialize RGB lists
+        palette = generate_palette(len(partition))
+        for i, p in enumerate(partition):
+            for v in p: 
+                if node_colors[v] != None :
+                    node_colors[v] = (68,68,68)
+                else :
+                    node_colors[v] = palette[i]  # Assign color to node v
+                if DEBUG:
+                    print(f"Node {v} in partition {i} with color {node_colors[v]}")
+                
+
+
+
+        # node_colors = []
+        # for i, p in enumerate(partition):
+            
+        #     node_colors.extend([palette[i]] * len(p))
+
+        node_colors = [(r/255, g/255, b/255) for (r,g,b) in node_colors]  
+
+    nx.draw(G, pos, with_labels=True, node_color=node_colors, edge_color="gray", node_size=600)
+    edge_labels = nx.get_edge_attributes(G, "weight")
+    if edge_labels:
+        nx.draw_networkx_edge_labels(G, pos, edge_labels=edge_labels)
+
+    # If running in a headless environment (Agg backend), save the figure to a file.
+    backend = matplotlib.get_backend().lower()
+    if "agg" in backend:
+        out_path = filename or "graph.png"
+        plt.savefig(out_path, dpi=150, bbox_inches="tight")
+        plt.close()
+        if DEBUG:
+            print(f"Graph saved to {out_path} (backend={backend}). Open it with an image viewer to see it.")
+    else:
+        plt.show()
+        plt.close()
+
+
+
+
+def create_test_graph(n_vertices=7):
+    """Create a test graph with n_vertices"""
+    G = nx.Graph()
+    G.add_nodes_from(range(n_vertices))
+    
+    # Add random edges with weights
+    edges = [
+        (0, 1, 2), (0, 2, 3), (1, 2, 1),
+        (1, 3, 4), (2, 3, 2), (2, 4, 1),
+        (3, 4, 3), (3, 5, 2), (4, 5, 1),
+        (5, 6, 2), (4, 6, 3)
+    ]
+    
+    for u, v, w in edges:
+        if u < n_vertices and v < n_vertices:
+            G.add_edge(u, v, weight=w)
+    
+    return G
+
+
+
+
+
+
+
+def solve_original_pb(G, partition):
+    '''Solve de original Problem'''
+
+
+
+    '''
+    !!!!!!!!
+    Pas finis, il faut definir I !!!
+
+    Apres ca devrais marcher    
+    '''
+
+    m = gp.Model("max_cut_quadratic_with_intersection")
+    m.setParam('OutputFlag', 0)
+
+    V = list(G.nodes())
+
+    # x[i,k] binary to know in wich cut is the vertice i of the subgraph k
+    x = {}
+    for k in partition:
+        x[k] = {}
+        for i in k :
+            x[k][i] = m.addVar(vtype=GRB.BINARY, name=f"x_{k}_{i}")
+
+    # z[i] binary for vertex who are in intersection
+    z = {}
+    for i in I:
+        z[i] = m.addVar(vtype=GRB.BINARY, name=f"z_{i}")
+    
+
+    # objective
+    m.setObjective(
+        gp.quicksum(
+            G[i][j]['weight'] *
+            (1 - gp.quicksum(x[k, i] + x[k, j] for i,j in G.edges()))
+            for k in partition
+        ),
+        GRB.MAXIMIZE
+    )
+
+    for k in partition:
+        for i in (I and partition[k]):
+            m.addConstr(
+                x[k][i]  == z[i],
+                name=f"intersection_of_{i}_in_{k}"
+            )  
+
+    m.optimize()
+
+    if m.status != GRB.OPTIMAL:
+        raise ValueError("No optimal solution found.")
+
+    # reconstruct partition
+    partition = [set() for _ in range(k)]
+
+    for u in V:
+        for c in range(k):
+            if x[u, c].X > 0.5:
+                partition[c].add(u)
+
+    return partition, m.objVal
+
+
+
+
+
+
+if __name__ == "__main__":
+    G = create_test_graph()
+    print("Test graph created with vertices:", list(G.nodes()))
+
+    if DEBUG:
+        print("Edges with weights:")
+        for u, v, data in G.edges(data=True):
+            print(f"  ({u}, {v}): {data['weight']}")
+
+    #Sous graphes
+    partition = [{1, 2, 3, 0}, {3, 4, 5, 6}]
+
+    draw_graph(G, partition)

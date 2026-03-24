@@ -1,3 +1,9 @@
+'''
+Code de la formulation orginal du probleme avec sous graphe et noeuds etant des ensemble de noeuds des sous graphes.
+Model 3.1 dans Bureau/Latext/LatexTest/MaxCut.pdf 
+'''
+
+
 import numpy as np
 from itertools import combinations
 import networkx as nx
@@ -35,7 +41,8 @@ def draw_graph_solution(G, solution):
     for node, side in solution.items():
         partition[side].add(node)
 
-    
+    print("Solution partition:", partition)
+
     draw_graph(G, partition, "solution.png")
 
 
@@ -53,7 +60,6 @@ def draw_graph(G, partition=None, filename=None):
 
 
     pos = nx.spring_layout(G, seed=42)
-    print(partition)
     if partition is None:
         node_colors = "lightblue"
     else:
@@ -87,10 +93,13 @@ def draw_graph(G, partition=None, filename=None):
         out_path = filename or "graph.png"
         plt.savefig(out_path, dpi=150, bbox_inches="tight")
         plt.close()
-        print(f"Graph saved to {out_path} (backend={backend}). Open it with an image viewer to see it.")
+        if DEBUG:
+            print(f"Graph saved to {out_path} (backend={backend}). Open it with an image viewer to see it.")
     else:
         plt.show()
         plt.close()
+
+
 
 
 def create_test_graph(n_vertices=7):
@@ -114,18 +123,26 @@ def create_test_graph(n_vertices=7):
 
 
 
-def solve_max_cut_lp(G):
-    """Solve the Max-Cut problem using linear programming relaxation."""
-    m = gp.Model("max_cut_lp")
-    m.setParam('OutputFlag', 0)  # Suppress Gurobi output
+def solve_max_cut_lp(G, k=2):
+    """Solve Max-Cut using a k-partition formulation."""
 
-    # Create binary variables for each vertex
-    x = m.addVars(G.nodes(), vtype=GRB.BINARY, name="x")
+    m = gp.Model("max_cut_partition")
+    m.setParam('OutputFlag', 0)
 
-    # Objective: maximize the cut weight
+    V = list(G.nodes())
+
+    # x[u,c] = 1 if vertex u is in cluster c
+    x = m.addVars(V, range(k), vtype=GRB.BINARY, name="x")
+
+    # each vertex assigned to exactly one cluster
+    for u in V:
+        m.addConstr(gp.quicksum(x[u, c] for c in range(k)) == 1)
+
+    # objective
     m.setObjective(
         gp.quicksum(
-            G[u][v]['weight'] * (x[u] + x[v] - 2 * x[u] * x[v])
+            G[u][v]['weight'] *
+            (1 - gp.quicksum(x[u, c] * x[v, c] for c in range(k)))
             for u, v in G.edges()
         ),
         GRB.MAXIMIZE
@@ -133,10 +150,23 @@ def solve_max_cut_lp(G):
 
     m.optimize()
 
-    if m.status == GRB.OPTIMAL:
-        return {v: int(x[v].X) for v in G.nodes()}, m.objVal
-    else:
+    if m.status != GRB.OPTIMAL:
         raise ValueError("No optimal solution found.")
+
+    # reconstruct partition
+    partition = [set() for _ in range(k)]
+
+    for u in V:
+        for c in range(k):
+            if x[u, c].X > 0.5:
+                partition[c].add(u)
+
+    return partition, m.objVal
+
+
+
+
+
 
 
 def solve_decomposition(G, partition):
@@ -157,6 +187,7 @@ def solve_decomposition(G, partition):
         for s in cuts:
             if r > s:
                 continue
+            
 
             w[r][s] = {}
 
@@ -164,11 +195,32 @@ def solve_decomposition(G, partition):
                 w[r][s][k] = {}
 
                 for k_prime, part_k_prime in enumerate(cuts[s]):
+                    if r == s and k >= k_prime:
+                        continue  # Avoid redundant pairs within the same subgraph
                     w[r][s][k][k_prime] = compute_weights(part_k, part_k_prime, G)
+
+    # Debug: print precomputed cuts and weights
+    if DEBUG:
+        print("Precomputed cuts:")
+        for r in cuts:
+            print(f"Subgraph {r}:")
+            for k, part_k in enumerate(cuts[r]):
+                print(f"  Cut {k}: {part_k}")
+
+        print("\nPrecomputed weights:")
+        for r in w:
+            for s in w[r]:
+                print(f"Weights between subgraph {r} and subgraph {s}:")
+                for k in w[r][s]:
+                    for k_prime in w[r][s][k]:
+                        print(f"  Cut {k} (subgraph {r}) and cut {k_prime} (subgraph {s}): {w[r][s][k][k_prime]}")
 
     # ---------- Model ----------
     m = gp.Model("decomposition")
-    m.setParam('OutputFlag', 1)
+    if DEBUG:
+        m.setParam('OutputFlag', 1)
+    else:
+        m.setParam('OutputFlag', 0)  # Suppress Gurobi output
 
     # ---------- Variables ----------
     x = {}
@@ -200,6 +252,8 @@ def solve_decomposition(G, partition):
         for k_prime in w[r][s][k]
     )
 
+    
+
     m.setObjective(obj, GRB.MAXIMIZE)
 
     # ---------- Constraints ----------
@@ -223,6 +277,9 @@ def solve_decomposition(G, partition):
             name=f"one_cut_per_subgraph_{r}"
         )
 
+    if DEBUG:
+        m.write("decomposition.lp")
+
     # ---------- Solve ----------
     m.optimize()
 
@@ -231,29 +288,34 @@ def solve_decomposition(G, partition):
     print("Optimal objective:", m.ObjVal)
 
     sol = read_decomposition_solution(m, partition)
+    
 
-    print("\nChosen sets:")
-    for s in sol:
-        print(s)
+    if DEBUG:
+        print("\nChosen sets:")
+        for s in sol:
+            print(s)
 
+    
     draw_graph_solution(
         G,
         {v: sol[i]["side"] for i in range(len(sol)) for v in sol[i]["set"]}
     )
-    #affichage des poids entre les différentes coupes choisies 
-    print("\nWeights between chosen cuts:") 
-    for i in range(len(sol)): 
-        for j in range(i+1, len(sol)): 
-            if sol[i]["side"] == sol[j]["side"]: 
-                continue # Skip pairs on the same side of the cut
-            r_i, k_i, side_i = sol[i]["subgraph"], sol[i]["k"], sol[i]["side"] 
-            r_j, k_j, side_j = sol[j]["subgraph"], sol[j]["k"], sol[j]["side"] 
+
+    if DEBUG:
+        #affichage des poids entre les différentes coupes choisies 
+        print("\nWeights between chosen cuts:") 
+        for i in range(len(sol)): 
+            for j in range(i+1, len(sol)): 
+                if sol[i]["side"] == sol[j]["side"]: 
+                     continue # Skip pairs on the same side of the cut
+                r_i, k_i, side_i = sol[i]["subgraph"], sol[i]["k"], sol[i]["side"] 
+                r_j, k_j, side_j = sol[j]["subgraph"], sol[j]["k"], sol[j]["side"] 
             
-            if r_i <= r_j: 
-                weight = w[r_i][r_j][k_i][k_j] 
-            else: 
-                weight = w[r_j][r_i][k_j][k_i] 
-            print(f"Weight between subgraph {r_i} cut {k_i} side {side_i} and subgraph {r_j} cut {k_j} side {side_j}: {weight}")
+                if r_i <= r_j: 
+                    weight = w[r_i][r_j][k_i][k_j] 
+                else: 
+                    weight = w[r_j][r_i][k_j][k_i] 
+                print(f"Weight between subgraph {r_i} cut {k_i} side {side_i} and subgraph {r_j} cut {k_j} side {side_j}: {weight}")
 
     return sol
 
@@ -269,12 +331,14 @@ def read_decomposition_solution(model, partition):
         if not var.VarName.startswith("x_"):
             if var.VarName.startswith("y_"):
                 if round(var.X) > 0.5:
-                    print(f"Variable {var.VarName} = {var.X}")
+                    if DEBUG:
+                        print(f"Variable {var.VarName} = {var.X}")
 
             continue
 
         if round(var.X) > 0.5:
-            print(f"Variable {var.VarName} = {var.X}")
+            if DEBUG:
+                print(f"Variable {var.VarName} = {var.X}")
             _, r, k, i = var.VarName.split("_")
             r = int(r)
             k = int(k)
@@ -376,18 +440,20 @@ def compute_weights(a, b, G):
 if __name__ == "__main__":
     G = create_test_graph()
     print("Test graph created with vertices:", list(G.nodes()))
-    print("Edges with weights:")
-    for u, v, data in G.edges(data=True):
-        print(f"  ({u}, {v}): {data['weight']}")
 
+    if DEBUG:
+        print("Edges with weights:")
+        for u, v, data in G.edges(data=True):
+            print(f"  ({u}, {v}): {data['weight']}")
+
+    #Sous graphes
     partition = [{1, 2, 3, 0}, {4, 5, 6}]
 
     draw_graph(G, partition)
 
     solution, obj_val = solve_max_cut_lp(G)
-    print("Optimal partition:", solution)
-    print("Optimal cut value:", obj_val)
+    print("LP Optimal partition:", solution)
+    print("LP Optimal cut value:", obj_val)
+    print("-" * 40 + "\n")
 
-    print(" point entre (0,1,3) et (4,5) : ", compute_weights({0, 1, 3}, {4, 5}, G))
-    print(" Toute les coupes possibles de (4,5,6) : ", find_subgraphs_cut({4, 5, 6}))
     solve_decomposition(G, partition)

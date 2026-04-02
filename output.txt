@@ -1,0 +1,125 @@
+Set parameter Username
+Set parameter LicenseID to value 2800205
+Academic license - for non-commercial use only - expires 2027-03-30
+Begin of the CG
+-0.0
+30.0
+798.0
+802.0
+807.0000000000001
+854.2000000000006
+873.6666666666664
+876.9999999999995
+876.9999999999995
+--------------------  it :  10  || solution :  876.9999999999995 --------------------
+876.9999999999995
+876.9999999999995
+-------------------------  Solution  -------------------------
+
+---------------------------------- Relaxation Continue ------------------------------------------
+
+
+Set parameter OutputFlag to value 1
+Set parameter Heuristics to value 0
+Set parameter Presolve to value 0
+Set parameter PreQLinearize to value 0
+Set parameter Cuts to value 0
+Set parameter NodeLimit to value 0
+Gurobi Optimizer version 13.0.1 build v13.0.1rc0 (linux64 - "Ubuntu 24.04.4 LTS")
+
+CPU model: Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz, instruction set [SSE2|AVX|AVX2]
+Thread count: 4 physical cores, 8 logical processors, using up to 8 threads
+
+Non-default parameters:
+NodeLimit  0
+Heuristics  0
+Cuts  0
+PreQLinearize  0
+Presolve  0
+
+Optimize a model with 1729 rows, 1789 columns and 3458 nonzeros (Max)
+Model fingerprint: 0xa6ace841
+Model has 1690 linear objective coefficients
+Model has 885 quadratic objective terms
+Coefficient statistics:
+  Matrix range     [1e+00, 1e+00]
+  Objective range  [1e+00, 4e+00]
+  QObjective range [4e+00, 4e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [0e+00, 0e+00]
+
+
+Continuous model is non-convex -- solving as a MIP
+
+
+Variable types: 2676 continuous, 0 integer (0 binary)
+
+Root relaxation: objective 8.850000e+02, 2068 iterations, 0.02 seconds (0.02 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0  885.00000    0  885          -  885.00000      -     -    0s
+
+Explored 1 nodes (2068 simplex iterations) in 0.04 seconds (0.03 work units)
+Thread count was 8 (of 8 available processors)
+
+Solution count 0
+
+Node limit reached
+Best objective -, best bound 8.850000000000e+02, gap -
+
+
+
+---------------------------------- Relaxation Convexe ------------------------------------------
+
+
+Set parameter OutputFlag to value 1
+Set parameter Heuristics to value 0
+Set parameter Presolve to value 0
+Set parameter PreQLinearize to value 0
+Set parameter Cuts to value 0
+Set parameter NodeLimit to value 0
+Gurobi Optimizer version 13.0.1 build v13.0.1rc0 (linux64 - "Ubuntu 24.04.4 LTS")
+
+CPU model: Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz, instruction set [SSE2|AVX|AVX2]
+Thread count: 4 physical cores, 8 logical processors, using up to 8 threads
+
+Non-default parameters:
+NodeLimit  0
+Heuristics  0
+Cuts  0
+PreQLinearize  0
+Presolve  0
+
+Optimize a model with 1729 rows, 1789 columns and 3458 nonzeros (Max)
+Model fingerprint: 0xb94746e7
+Model has 1690 linear objective coefficients
+Model has 885 quadratic objective terms
+Variable types: 0 continuous, 1789 integer (1789 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 1e+00]
+  Objective range  [1e+00, 4e+00]
+  QObjective range [4e+00, 4e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [0e+00, 0e+00]
+
+Variable types: 0 continuous, 1789 integer (1789 binary)
+
+Root relaxation: objective 8.806667e+02, 3523 iterations, 0.12 seconds (0.14 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0  880.66667    0 1789          -  880.66667      -     -    0s
+
+Explored 1 nodes (3523 simplex iterations) in 0.13 seconds (0.14 work units)
+Thread count was 8 (of 8 available processors)
+
+Solution count 0
+
+Node limit reached
+Best objective -, best bound 8.806666666667e+02, gap -
+obj CG : 876.9999999999995
+Relaxation continue : 885.0
+Relaxation convexe : 880.6666666666666

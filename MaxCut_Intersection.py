@@ -14,9 +14,10 @@ import matplotlib.pyplot as plt
 import colorsys
 import gurobipy as gp
 from gurobipy import GRB
+import random
 
 
-DEBUG = True
+DEBUG = False
 
 
 
@@ -127,22 +128,26 @@ def draw_graph(G, partition=None, filename=None):
 
 
 
-def create_test_graph(n_vertices=7):
-    """Create a test graph with n_vertices"""
+def create_random_graph(n_vertices=7, seed=None, max_weight=10, edge_prob=0.3):
+    """
+    Create a random graph with n_vertices.
+    
+    Parameters:
+    - n_vertices: nombre de nœuds
+    - seed: pour la reproductibilité
+    - max_weight: poids maximum des arêtes
+    - edge_prob: probabilité qu'une arête existe entre deux nœuds
+    """
+    random.seed(seed)
     G = nx.Graph()
     G.add_nodes_from(range(n_vertices))
     
-    # Add random edges with weights
-    edges = [
-        (0, 1, 2), (0, 2, 3), (1, 2, 1),
-        (1, 3, 4), (2, 3, 2), (2, 4, 1),
-        (3, 4, 3), (3, 5, 2), (4, 5, 1),
-        (5, 6, 2), (4, 6, 3)
-    ]
-    
-    for u, v, w in edges:
-        if u < n_vertices and v < n_vertices:
-            G.add_edge(u, v, weight=w)
+    # Ajouter des arêtes aléatoires
+    for i in range(n_vertices):
+        for j in range(i + 1, n_vertices):
+            if random.random() < edge_prob:
+                weight = random.randint(1, max_weight)
+                G.add_edge(i, j, weight=weight)
     
     return G
 
@@ -165,7 +170,8 @@ def read_solution(sol):
     cut_0 = set()
     cut_1 = set()
     for var in sol:
-        print(f"Variable {var.VarName} = {var.X}")
+        if DEBUG:
+            print(f"Variable {var.VarName} = {var.X}")
         if var.VarName.startswith("x_"):
             if var.X > 0.5 :
                 cut_1.add(int(var.VarName.split("_")[-1]))
@@ -186,7 +192,7 @@ def read_solution(sol):
 ################
 ############################################################
 
-def solve_original_pb(G, partition):
+def solve_original_pb(G, V, E):
     '''Solve de original Problem
      5.1 in LatexTest/MaxCut.pdf
 
@@ -195,8 +201,10 @@ def solve_original_pb(G, partition):
     ----------
     G : networkx.Graph
         Graphe of the problem
-    partition : list{set(int)}
-        decomposition en sous graphe        
+    V : list{set(int)}
+        Vertices of each subgraph
+    E : list{set(int)}
+        edges of each subgraph        
     '''
 
 
@@ -206,16 +214,16 @@ def solve_original_pb(G, partition):
     else :
         m.setParam('OutputFlag', 0)
 
-    V = list(G.nodes())
-    I = compute_intersection_set(partition)
+    I = compute_intersection_set(V)
     if DEBUG :
         print("I = ", I)
 
-    # x[i,k] binary to know in wich cut is the vertice i of the subgraph k
+    # x[k][i] binary to know in wich cut is the vertice i of the subgraph k
     x = {}
-    for k in range(len(partition)):
+    
+    for k in range(len(V)):
         x[k] = {}
-        for i in partition[k] :
+        for i in V[k] :
             x[k][i] = m.addVar(vtype=GRB.BINARY, name=f"x_{k}_{i}")
 
     # z[i] binary for vertex who are in intersection
@@ -229,13 +237,13 @@ def solve_original_pb(G, partition):
     m.setObjective(
         gp.quicksum( 
             gp.quicksum(G[i][j]["weight"]*(x[k][i]+x[k][j] -2*x[k][i]*x[k][j]) 
-                                 for (i,j) in list(combinations(partition[k],2)) if G.has_edge(i, j) ) 
-            for k in range(len(partition))),
+                                 for (i,j) in E[k] if G.has_edge(i, j) ) 
+            for k in range(len(V))),
         GRB.MAXIMIZE
     )
 
-    for k in range(len(partition)):
-        for i in compute_intersection_set([I,partition[k]]):
+    for k in range(len(V)):
+        for i in compute_intersection_set([I,V[k]]):
             m.addConstr(
                 x[k][i]  == z[i],
                 name=f"intersection_of_{i}_in_{k}"
@@ -246,115 +254,186 @@ def solve_original_pb(G, partition):
     if m.status != GRB.OPTIMAL:
         raise ValueError("No optimal solution found.")
 
-    print("Optimal objective:", m.ObjVal)
+    #print("Optimal objective:", m.ObjVal)
 
     draw_graph(G,read_solution(m.getVars()), "solution")
 
     return m.objVal
+   
+
+    
 
 
-############################################################
-################
-#####       Column Generation
-################
-############################################################
+def solve_original_pb_relaxation(G, V, E):
+    '''Solve de original Problem
+     5.1 in LatexTest/MaxCut.pdf
 
 
-def pricing(G,V,I,mu,pi):
-    '''
-    Solve the pricing problem
-    5.3 in LatexTest/MaxCut.pdf
-
-
-    Parameters
+     Parameters
     ----------
     G : networkx.Graph
         Graphe of the problem
-    V : set(int)
-        set on the vertice in the subgraphe k
-    I : set(int)
-        set ont he vertice in the graphe who are in many subgraph
-    mu : dict int -> float
-        value of duals variables mu
-    pi : float
-        value of dual variable pi  
-
-    Output
-    ----------
-    column : dict 
-        Mapping node -> {0,1} indicating the cut assignment.
+    V : list{set(int)}
+        Vertices of each subgraph
+    E : list{set(int)}
+        edges of each subgraph        
     '''
 
 
-    pricing = gp.Model("pricing_problem")
+    m = gp.Model("max_cut_quadratic_with_intersection")
     if DEBUG :
-        pricing.setParam('OutputFlag', 1)
+        m.setParam('OutputFlag', 1)
     else :
-        pricing.setParam('OutputFlag', 0)
+        m.setParam('OutputFlag', 1)
+    m.setParam("Heuristics", 0)
+    m.setParam("Presolve", 0)
+    m.setParam("PreQLinearize", 2)# 1 ou 2 pour lineariser
+    m.setParam("Cuts", 0)
+    m.setParam("NodeLimit", 0)
+    
+    
 
+    I = compute_intersection_set(V)
+    if DEBUG :
+        print("I = ", I)
+
+    
+
+    # x[k][i] binary to know in wich cut is the vertice i of the subgraph k
     x = {}
-    for i in V:
-        x[i] = pricing.addVar(vtype=GRB.BINARY, name=f"x_{i}")
+    
+    for k in range(len(V)):
+        x[k] = {}
+        for i in V[k] :
+            x[k][i] = m.addVar(lb=0, ub=1, vtype=GRB.BINARY, name=f"x_{k}_{i}")
 
-    pricing.setObjective(
-        gp.quicksum(G[i][j]["weight"]*(x[i]+x[j]-2*x[i]*x[j]) for (i,j) in list(combinations(V,2)) if G.has_edge(i, j))
-        - gp.quicksum(mu[i]*x[i] for i in compute_intersection_set([I,V]))
-        - pi,
+    # z[i] binary for vertex who are in intersection
+    z = {}
+    for i in I:
+        z[i] = m.addVar(lb=0, ub=1, vtype=GRB.BINARY, name=f"z_{i}")
+    
+    
+
+    # objective
+    m.setObjective(
+        gp.quicksum( 
+            gp.quicksum(G[i][j]["weight"]*(x[k][i]+x[k][j] -2*x[k][i]*x[k][j]) 
+                                 for (i,j) in E[k] if G.has_edge(i, j) ) 
+            for k in range(len(V))),
         GRB.MAXIMIZE
     )
 
-
-    pricing.optimize()
-
-    if pricing.status != GRB.OPTIMAL:
-        raise ValueError("No optimal solution found.")
-
-    if DEBUG:
-        print("Optimal objective:", pricing.ObjVal)
-
-    column = {}
-    for v in pricing.getVars() :
-        column[int(v.VarName.split("_")[-1])]= v.X
+    for k in range(len(V)):
+        for i in compute_intersection_set([I,V[k]]):
+            m.addConstr(
+                x[k][i]  == z[i],
+                name=f"intersection_of_{i}_in_{k}"
+            )  
 
 
-    if DEBUG:
-        print("pricing solution : ",column)
+    m.optimize()
 
-    return pricing.objVal, column
+    
+
+    # if m.status != GRB.OPTIMAL:
+    #     raise ValueError("No optimal solution found.")
+
+    #print("Optimal objective:", m.ObjVal)
+
+    #draw_graph(G,read_solution(m.getVars()), "solution")
+
+    if m.status == GRB.OPTIMAL:
+
+        return m.objVal
+    else:
+        return m.ObjBound
+   
+
+
     
 
 
 
 
+def solve_original_pb_convexe(G, V, E):
+    '''Solve de original Problem
+     5.1 in LatexTest/MaxCut.pdf
 
 
-############################################################
-################
-#####       Main
-################
-############################################################
+     Parameters
+    ----------
+    G : networkx.Graph
+        Graphe of the problem
+    V : list{set(int)}
+        Vertices of each subgraph
+    E : list{set(int)}
+        edges of each subgraph        
+    '''
 
-if __name__ == "__main__":
-    G = create_test_graph()
+
+    m = gp.Model("max_cut_quadratic_with_intersection")
+    if DEBUG :
+        m.setParam('OutputFlag', 1)
+    else :
+        m.setParam('OutputFlag', 1)
+    m.setParam("Heuristics", 0)
+    m.setParam("Presolve", 0)
+    m.setParam("PreQLinearize",0) # 0 pour convexifier
+    m.setParam("Cuts", 0)
+    m.setParam("NodeLimit", 0)
     
-    print("Test graph created with vertices:", list(G.nodes()))
-
-    if DEBUG:
-        print("Edges with weights:")
-        for u, v, data in G.edges(data=True):
-            print(f"  ({u}, {v}): {data['weight']}")
-
-    #Sous graphes
-    partition = [{1, 2, 3, 0}, {3, 0, 4, 5, 6}]  
-
-    draw_graph(G, partition)  
-
-    solve_original_pb(G,partition)
-
-
-    print("_"*60)
-
-    pricing(G,{1,2,3,4},{3},{3:1},2)
     
 
+    I = compute_intersection_set(V)
+    if DEBUG :
+        print("I = ", I)
+
+    # x[k][i] binary to know in wich cut is the vertice i of the subgraph k
+    x = {}
+    
+    for k in range(len(V)):
+        x[k] = {}
+        for i in V[k] :
+            x[k][i] = m.addVar(lb=0, ub=1, vtype=GRB.BINARY, name=f"x_{k}_{i}")
+
+    # z[i] binary for vertex who are in intersection
+    z = {}
+    for i in I:
+        z[i] = m.addVar(lb=0, ub=1, vtype=GRB.BINARY, name=f"z_{i}")
+    
+    
+
+    # objective
+    m.setObjective(
+        gp.quicksum( 
+            gp.quicksum(G[i][j]["weight"]*(x[k][i]+x[k][j] -2*x[k][i]*x[k][j]) 
+                                 for (i,j) in E[k] if G.has_edge(i, j) ) 
+            for k in range(len(V))),
+        GRB.MAXIMIZE
+    )
+
+    for k in range(len(V)):
+        for i in compute_intersection_set([I,V[k]]):
+            m.addConstr(
+                x[k][i]  == z[i],
+                name=f"intersection_of_{i}_in_{k}"
+            )  
+
+
+    m.optimize()
+
+    
+
+    # if m.status != GRB.OPTIMAL:
+    #     raise ValueError("No optimal solution found.")
+
+    #print("Optimal objective:", m.ObjVal)
+
+    #draw_graph(G,read_solution(m.getVars()), "solution")
+
+    if m.status == GRB.OPTIMAL:
+
+        return m.objVal
+    else:
+        return m.ObjBound
     

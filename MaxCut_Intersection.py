@@ -284,7 +284,7 @@ def solve_original_pb_relaxation(G, V, E):
     if DEBUG :
         m.setParam('OutputFlag', 1)
     else :
-        m.setParam('OutputFlag', 1)
+        m.setParam('OutputFlag', 0)
     m.setParam("Heuristics", 0)
     m.setParam("Presolve", 0)
     m.setParam("PreQLinearize", 2)# 1 ou 2 pour lineariser
@@ -375,7 +375,7 @@ def solve_original_pb_convexe(G, V, E):
     if DEBUG :
         m.setParam('OutputFlag', 1)
     else :
-        m.setParam('OutputFlag', 1)
+        m.setParam('OutputFlag', 0)
     m.setParam("Heuristics", 0)
     m.setParam("Presolve", 0)
     m.setParam("PreQLinearize",0) # 0 pour convexifier
@@ -436,4 +436,3 @@ def solve_original_pb_convexe(G, V, E):
         return m.objVal
     else:
         return m.ObjBound
-    

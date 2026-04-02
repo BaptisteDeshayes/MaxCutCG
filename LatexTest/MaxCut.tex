@@ -388,7 +388,7 @@ We can now formulate the pricing problem, which consists of finding a new column
         \text{s.t} \quad & \sum_{p \in P_k} \lambda_{pk} x_i^{kp} = z_i & \forall k, \forall i \in \mathcal{I} \cap V_k \quad  & [\mu_{ik}]\\
         & \sum_{p \in P_k } \lambda_{pk} = 1 & \forall k \quad  & [\pi_0] \\
         & \lambda_{pk} \ge 0 & \forall k, \forall p \in P_k \\
-        & z_i \in \{0,1\} &  \forall i \in \mathcal{I}
+        & 0 \le z_i \le  1 &  \forall i \in \mathcal{I}
     \end{align*}
 
 

@@ -361,8 +361,8 @@ def pricing(V,E,mu,pi):
 if DEBUG:
     print("Debut du main ")
 
-#G = create_random_graph(n_vertices=50, seed= 2, max_weight=10, edge_prob=0.4)
-#G = read_biqmac_sparse("rudy_all/pw01_100.0")
+#G = create_random_graph(n_vertices=10, seed= 2, max_weight=10, edge_prob=0.4)
+
 
 if len(sys.argv) < 2:
     raise ValueError("Usage: python script.py <instance_path>")
@@ -378,16 +378,20 @@ if DEBUG:
 draw_graph()
 
 #partition = [{1, 2, 3, 0}, {3, 0, 4, 5,6,7}]
-node_partition, edge_partition = Partitioning.greedy_edge_partition(G, 15)  
-
-if DEBUG:
-    print('node_partition : ', node_partition)
-    print("edge partition : ", edge_partition)
+#node_partition, edge_partition = Partitioning.greedy_edge_partition_improved(G, 15)  
+node_partition, edge_partition = Partitioning.greedy_edge_partition(G, 15)
 
 I = compute_intersection_set(node_partition)
-# print(len(I), " nodes in the intersection")
-# print(len(node_partition), " subgraphs in the partition")
-# print(len(edge_partition), " edges in the partition")
+
+if not DEBUG:
+    print('node_partition : ', node_partition)
+    print("edge partition : ", edge_partition)
+    print(len(I), " nodes in the intersection")
+    print(len(node_partition), " subgraphs in the partition")
+    print(len(edge_partition), " edges in the partition")
+
+
+
 
 if DEBUG:
     print("Partition et intesection ecrite ")

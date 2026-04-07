@@ -1,12 +1,12 @@
 #!/bin/bash
 
 # dossier contenant les instances
-DIR="rudy_all"
+DIR="Instances_MAX-CUT/rudy_all"
 
 # script python
 SCRIPT="ColumnGeneration.py"
 
-for file in "$DIR"/w*; do
+for file in "$DIR"/*; do
     echo "Processing $file"
     python3 "$SCRIPT" "$file"
 done

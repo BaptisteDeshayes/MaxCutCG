@@ -1,7 +1,10 @@
 from tqdm import tqdm
 from collections import defaultdict
 
-def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
+from tqdm import tqdm
+from collections import defaultdict
+
+def greedy_edge_partition_improved(G, k, alpha=5.0, verbose=False):
     '''
     Partitionne les arêtes d’un graphe en sous-graphes denses de taille bornée
     en utilisant une approche gloutonne améliorée avec pénalisation du recouvrement.
@@ -17,21 +20,21 @@ def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
 
     alpha : float, optionnel (default=1.0)
         Coefficient de pénalisation pour la réutilisation des nœuds.
-        Plus alpha est élevé, moins les nœuds sont partagés entre sous-graphes.
+        si alpha=0, pas de pénalisation (comportement classique).
+        Plus alpha est grand, plus les partitions auront tendance à être disjointes.
 
     verbose : bool, optionnel (default=False)
-        Si True, affiche des informations de progression et debug.
+        Si True, affiche des informations de progression.
 
     Output
     ------
     partitions_nodes : list of set
-        Liste des sous-graphes sous forme d’ensembles de nœuds.
-
     partitions_edges : list of set
-        Liste des sous-graphes sous forme d’ensembles d’arêtes (tuples (u, v)).
     '''
-    
+
+    # Normalisation stricte des arêtes
     uncovered_edges = set(tuple(sorted(e)) for e in G.edges())
+
     partitions_nodes = []
     partitions_edges = []
 
@@ -40,7 +43,6 @@ def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
     def edge_weight(u, v):
         return G[u][v].get("weight", 1)
 
-    # ---- Gain global ----
     def gain(node, partition):
         score = 0
         for p in partition:
@@ -49,9 +51,9 @@ def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
                 w = edge_weight(node, p)
 
                 if edge in uncovered_edges:
-                    score += 2 * w      # bonus
+                    score += 2 * w
                 else:
-                    score += 0.5 * w    # pénalité
+                    score += 0.5 * w
 
         penalty = alpha * node_usage[node]
         return score - penalty
@@ -67,18 +69,18 @@ def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
     while uncovered_edges:
         iteration += 1
 
-        # ---- Score des noeuds ----
+        # Score des noeuds
         node_score = {}
         for u, v in uncovered_edges:
             w = edge_weight(u, v)
             node_score[u] = node_score.get(u, 0) + w
             node_score[v] = node_score.get(v, 0) + w
 
-        # ---- Seed amélioré ----
+        # Seed
         seed = max(node_score, key=lambda n: node_score[n] / (1 + node_usage[n]))
         partition = {seed}
 
-        # ---- Expansion gloutonne globale ----
+        # Expansion gloutonne
         while len(partition) < k:
             candidates = [n for n in G.nodes() if n not in partition]
             if not candidates:
@@ -92,29 +94,28 @@ def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
 
             partition.add(best_node)
 
-        # ---- Arêtes couvertes ----
+        # Arêtes couvertes
         partition_edges = set()
         edges_to_remove = set()
 
         for u, v in uncovered_edges:
             if u in partition and v in partition:
-                edge = tuple(sorted((u, v)))
+                edge = (u, v)  # déjà normalisé
                 partition_edges.add(edge)
                 edges_to_remove.add(edge)
 
-        # ---- Fallback ----
+        # Fallback
         if not edges_to_remove:
             u, v = max(uncovered_edges, key=lambda e: edge_weight(*e))
-
             partition = {u, v}
-            edge = tuple(sorted((u, v)))
+            edge = (u, v)
             partition_edges = {edge}
             edges_to_remove = {edge}
 
             if verbose:
                 print(f"[Fallback] Forced edge: {(u, v)}")
 
-        # ---- Update usage ----
+        # Update usage
         for n in partition:
             node_usage[n] += 1
 
@@ -134,7 +135,7 @@ def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
     pbar.close()
 
     # =========================
-    # PHASE 2 : FUSION
+    # PHASE 2 : FUSION CORRIGÉE
     # =========================
     if verbose:
         print("\n[Post-processing] Merging partitions...")
@@ -152,28 +153,36 @@ def greedy_edge_partition_improved(G, k, alpha=1.0, verbose=False):
                 union_nodes = nodes_i | nodes_j
 
                 if len(union_nodes) <= k:
-                    # Fusion possible
-                    new_edges = set()
+                    # 🔥 CORRECTION : on ne recrée PAS les arêtes
+                    new_edges = partitions_edges[i] | partitions_edges[j]
 
-                    for u in union_nodes:
-                        for v in union_nodes:
-                            if u < v and G.has_edge(u, v):
-                                new_edges.add((u, v))
+                    partitions_nodes[i] = union_nodes
+                    partitions_edges[i] = new_edges
 
-                    # Gain = plus d'arêtes ?
-                    if len(new_edges) >= len(partitions_edges[i]) + len(partitions_edges[j]):
-                        partitions_nodes[i] = union_nodes
-                        partitions_edges[i] = new_edges
+                    partitions_nodes.pop(j)
+                    partitions_edges.pop(j)
 
-                        partitions_nodes.pop(j)
-                        partitions_edges.pop(j)
-
-                        merged = True
-                        break
+                    merged = True
+                    break
             if merged:
                 break
 
-    return partitions_nodes, partitions_edges
+    # =========================
+    # CHECK FINAL (sécurité)
+    # =========================
+    all_edges = set()
+    for part in partitions_edges:
+        for e in part:
+            if e in all_edges:
+                raise ValueError(f"Duplicate edge found: {e}")
+            all_edges.add(e)
+
+    assert all_edges == set(tuple(sorted(e)) for e in G.edges()), \
+        "Erreur : certaines arêtes sont perdues ou dupliquées !"
+    
+    max_node_usage = max(node_usage.values()) if node_usage else 0
+
+    return partitions_nodes, partitions_edges, max_node_usage
 
 
 def greedy_edge_partition(G, k, verbose=False):
@@ -259,3 +268,224 @@ def greedy_edge_partition(G, k, verbose=False):
     pbar.close()
 
     return partitions_nodes, partitions_edges
+
+
+
+
+
+def greedy_edge_partition_with_overlap_limit(G,k,max_usage=10,fail_mode="raise", verbose=False):
+    """
+    Partitionne les arêtes d’un graphe en sous-graphes de taille <= k
+    avec une CONTRAINTE DURE sur le nombre d’utilisations des noeuds.
+
+    Paramètres
+    ----------
+    G : networkx.Graph
+
+    k : int
+        Taille max des partitions (nombre de noeuds)
+
+    max_usage : int
+        Nombre max de partitions auxquelles un noeud peut appartenir
+
+    fail_mode : str
+        - "raise"  : lève une erreur si impossible
+        - "return" : retourne (None, message)
+
+    verbose : bool
+
+    Output
+    ------
+    Dict avec les clés :
+    - "success" : bool
+    - "partitions_nodes" : list of set (ou None si échec)
+    - "partitions_edges" : list of set (ou None si échec)
+    - "max_usage" : int (ou None si échec)
+    - "error" : str (message d'erreur ou None si succès)
+    """
+
+    uncovered_edges = set(tuple(sorted(e)) for e in G.edges())
+
+    partitions_nodes = []
+    partitions_edges = []
+
+    node_usage = defaultdict(int)
+
+    def edge_weight(u, v):
+        return G[u][v].get("weight", 1)
+
+    def fail(msg):
+        return {
+            "success": False,
+            "partitions_nodes": None,
+            "partitions_edges": None,
+            "max_usage": None,
+            "error": msg
+        }
+
+    def feasible(node):
+        return node_usage[node] < max_usage
+
+    def gain(node, partition):
+        if not feasible(node):
+            return float("-inf")
+
+        score = 0
+        for p in partition:
+            if G.has_edge(node, p):
+                edge = tuple(sorted((node, p)))
+                w = edge_weight(node, p)
+
+                if edge in uncovered_edges:
+                    score += 2 * w
+                else:
+                    score += 0.5 * w
+
+        return score
+
+    total_edges = len(uncovered_edges)
+    pbar = tqdm(total=total_edges, desc="Partitioning", unit="edge")
+
+    iteration = 0
+
+    while uncovered_edges:
+        iteration += 1
+
+        # =========================
+        # CHECK IMPOSSIBLE GLOBAL
+        # =========================
+        for u, v in uncovered_edges:
+            if not feasible(u) and not feasible(v):
+                pbar.close()
+                return fail(
+                    f"Impossible: edge {(u, v)} cannot be covered "
+                    f"(both nodes reached max_usage={max_usage})"
+                )
+                
+        # =========================
+        # SCORE DES NOEUDS
+        # =========================
+        node_score = {}
+        for u, v in uncovered_edges:
+            w = edge_weight(u, v)
+
+            if feasible(u):
+                node_score[u] = node_score.get(u, 0) + w
+            if feasible(v):
+                node_score[v] = node_score.get(v, 0) + w
+
+        if not node_score:
+            pbar.close()
+            return fail("Impossible: no feasible node left to start a partition")
+
+        # =========================
+        # SEED
+        # =========================
+        seed = max(node_score, key=node_score.get)
+        partition = {seed}
+
+        # =========================
+        # EXPANSION GLOUTONNE
+        # =========================
+        while len(partition) < k:
+            candidates = [
+                n for n in G.nodes()
+                if n not in partition and feasible(n)
+            ]
+
+            if not candidates:
+                break
+
+            best_node = max(candidates, key=lambda n: gain(n, partition))
+            best_gain = gain(best_node, partition)
+
+            if best_gain <= 0:
+                break
+
+            partition.add(best_node)
+
+        # =========================
+        # ARÊTES COUVERTES
+        # =========================
+        partition_edges = set()
+        edges_to_remove = set()
+
+        for u, v in uncovered_edges:
+            if u in partition and v in partition:
+                edge = (u, v)
+                partition_edges.add(edge)
+                edges_to_remove.add(edge)
+
+        # =========================
+        # FALLBACK (sécurisé)
+        # =========================
+        if not edges_to_remove:
+            possible_edges = [
+                (u, v) for (u, v) in uncovered_edges
+                if feasible(u) and feasible(v)
+            ]
+
+            if not possible_edges:
+                pbar.close()
+                return fail(
+                    "Impossible: no feasible edge left under max_usage constraint"
+                )
+
+            u, v = max(possible_edges, key=lambda e: edge_weight(*e))
+
+            partition = {u, v}
+            partition_edges = {(u, v)}
+            edges_to_remove = {(u, v)}
+
+            if verbose:
+                print(f"[Fallback] Forced edge: {(u, v)}")
+
+        # =========================
+        # UPDATE USAGE
+        # =========================
+        for n in partition:
+            node_usage[n] += 1
+
+            if node_usage[n] > max_usage:
+                pbar.close()
+                return fail(
+                    f"Constraint violated: node {n} exceeded max_usage={max_usage}"
+                )
+
+        partitions_nodes.append(partition)
+        partitions_edges.append(partition_edges)
+
+        uncovered_edges -= edges_to_remove
+        pbar.update(len(edges_to_remove))
+
+        if verbose:
+            pbar.set_postfix({
+                "iter": iteration,
+                "remaining": len(uncovered_edges),
+                "last_part_size": len(partition)
+            })
+
+    pbar.close()
+
+    # =========================
+    # CHECK FINAL
+    # =========================
+    all_edges = set()
+    for part in partitions_edges:
+        for e in part:
+            if e in all_edges:
+                return fail(f"Duplicate edge found: {e}")
+            all_edges.add(e)
+
+    if all_edges != set(tuple(sorted(e)) for e in G.edges()):
+        return fail("Error: some edges are missing or duplicated")
+    
+    max_node_usage = max(node_usage.values()) if node_usage else 0
+
+    return {
+        "success": True,
+        "partitions_nodes": partitions_nodes,
+        "partitions_edges": partitions_edges,
+        "max_usage": max_node_usage,
+        "error": None
+    }

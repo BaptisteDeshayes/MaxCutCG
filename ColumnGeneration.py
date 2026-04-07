@@ -361,7 +361,7 @@ def pricing(V,E,mu,pi):
 if DEBUG:
     print("Debut du main ")
 
-#G = create_random_graph(n_vertices=10, seed= 2, max_weight=10, edge_prob=0.4)
+#G = create_random_graph(n_vertices=20, seed= 2, max_weight=10, edge_prob=0.7)
 
 
 if len(sys.argv) < 2:
@@ -374,16 +374,24 @@ G = read_biqmac_sparse(instance_path)
 
 if DEBUG:
     print("Graphe creer ")
+    draw_graph()
 
-draw_graph()
 
-#partition = [{1, 2, 3, 0}, {3, 0, 4, 5,6,7}]
-#node_partition, edge_partition = Partitioning.greedy_edge_partition_improved(G, 15)  
-node_partition, edge_partition = Partitioning.greedy_edge_partition(G, 15)
+size_max = 15
+
+result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=10, verbose=DEBUG)
+if not result["success"]:
+    #appel deuxieme greedy sans contrainte dure
+    result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=G.number_of_nodes(), verbose=DEBUG)
+
+
+node_partition, edge_partition, max_node_usage = result["partitions_nodes"], result["partitions_edges"], result["max_usage"] 
+
+
 
 I = compute_intersection_set(node_partition)
 
-if not DEBUG:
+if DEBUG:
     print('node_partition : ', node_partition)
     print("edge partition : ", edge_partition)
     print(len(I), " nodes in the intersection")
@@ -391,12 +399,24 @@ if not DEBUG:
     print(len(edge_partition), " edges in the partition")
 
 
+nb_edge_in_partition = 0
+for k in edge_partition:
+    for (i, j) in k:
+        nb_edge_in_partition = nb_edge_in_partition+ 1
+
+
+nb_intersections = 0
+for k in I:
+    for sub in node_partition:
+        if k in sub:
+            nb_intersections = nb_intersections + 1
+
 
 
 if DEBUG:
     print("Partition et intesection ecrite ")
 
-draw_graph(node_partition, "graphe_with_partition")  
+#draw_graph(node_partition, "graphe_with_partition")  
 if DEBUG:
     print("Graphe dessiné \n")
     print("-"*60)
@@ -532,6 +552,12 @@ relax_cont = MaxCut_Intersection.solve_original_pb_relaxation(G,node_partition,e
 relax_conv = MaxCut_Intersection.solve_original_pb_convexe(G,node_partition,edge_partition)
 #optimal = MaxCut_Intersection.solve_original_pb(G,node_partition,edge_partition)
 
+print(f"Instance : {instance_name}")
+print(f"Number of edges in the partition : {nb_edge_in_partition}")
+print(f"Number of intersections : {nb_intersections}")
+print(f"Max node usage in partition : {max_node_usage} \n")
+
+
 print(f"obj CG : {obj_cg} ({end_CG - start_cg:.2f} s)" )
 
 print(f"Relaxation continue : {relax_cont}")
@@ -547,9 +573,9 @@ with open(csv_file, mode="a", newline="") as f:
 
     # écrire header seulement si fichier n'existe pas
     if not file_exists:
-        writer.writerow(["instance", "cg_value" , "iterations", "time (s)", "relax_cont", "relax_conv"])
+        writer.writerow(["instance", "cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"relax_cont", "relax_conv"])
 
-    writer.writerow([instance_name, obj_cg, it, end_CG - start_cg, relax_cont, relax_conv])
+    writer.writerow([instance_name, obj_cg, it, end_CG - start_cg, len(node_partition), nb_intersections, size_max, max_node_usage ,relax_cont, relax_conv])
 
 
 

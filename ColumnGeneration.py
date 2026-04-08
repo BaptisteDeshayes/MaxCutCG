@@ -548,8 +548,13 @@ while (not stop) :
 print("-"*25, " Solution ", "-"*25)
 
 obj_cg = master.ObjVal
-relax_cont = MaxCut_Intersection.solve_original_pb_relaxation(G,node_partition,edge_partition)
-relax_conv = MaxCut_Intersection.solve_original_pb_convexe(G,node_partition,edge_partition)
+new_relax_cont = MaxCut_Intersection.solve_new_pb_relaxation(G,node_partition,edge_partition)
+new_relax_conv = MaxCut_Intersection.solve_new_pb_convexe(G,node_partition,edge_partition)
+max_cut_linear_relax = MaxCut_Intersection.solve_max_cut_quadratic_linear_relax(G)
+max_cut_convex_relax = MaxCut_Intersection.solve_max_cut_quadratic_convex_relax(G)
+
+# Faut que je compare au relaxation du model original aussi
+
 #optimal = MaxCut_Intersection.solve_original_pb(G,node_partition,edge_partition)
 
 print(f"Instance : {instance_name}")
@@ -560,8 +565,10 @@ print(f"Max node usage in partition : {max_node_usage} \n")
 
 print(f"obj CG : {obj_cg} ({end_CG - start_cg:.2f} s)" )
 
-print(f"Relaxation continue : {relax_cont}")
-print(f"Relaxation convexe : {relax_conv}")
+print(f"Relaxation continue (new formulation 5.1) : {new_relax_cont}")
+print(f"Relaxation convexe (new formulation 5.1) : {new_relax_conv}")
+print(f"Relaxation linéaire (formulation originale 1.1) : {max_cut_linear_relax}")
+print(f"Relaxation convexe (formulation originale 1.1) : {max_cut_convex_relax}")
 #print("Optimal :", optimal)
 
 csv_file = "results.csv"
@@ -573,9 +580,9 @@ with open(csv_file, mode="a", newline="") as f:
 
     # écrire header seulement si fichier n'existe pas
     if not file_exists:
-        writer.writerow(["instance", "cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"relax_cont", "relax_conv"])
+        writer.writerow(["instance", "cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"new_linear_relax", "new_relax_conv", "max_cut_linear_relax", "max_cut_convex_relax"])
 
-    writer.writerow([instance_name, obj_cg, it, end_CG - start_cg, len(node_partition), nb_intersections, size_max, max_node_usage ,relax_cont, relax_conv])
+    writer.writerow([instance_name, obj_cg, it, end_CG - start_cg, len(node_partition), nb_intersections, size_max, max_node_usage ,new_relax_cont, new_relax_conv, max_cut_linear_relax, max_cut_convex_relax])
 
 
 

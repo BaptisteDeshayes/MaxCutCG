@@ -182,18 +182,112 @@ def read_solution(sol):
     return [cut_0,cut_1]
 
 
+############################################################
+################
+#####       Original Formulation (1.1)
+################
+############################################################
+
+def solve_max_cut_quadratic_linear_relax(G):
+    '''Solve the original Problem (1.1)
+     1.1 in LatexTest/MaxCut.pdf
+
+
+     Parameters
+    ----------
+    G : networkx.Graph
+        Graphe of the problem
+    '''
+
+
+    m = gp.Model("max_cut_quadratic")
+    if DEBUG :
+        m.setParam('OutputFlag', 1)
+    else :
+        m.setParam('OutputFlag', 1)
+    m.setParam("Heuristics", 0)
+    m.setParam("Presolve", 0)
+    m.setParam("PreQLinearize", 2)# 1 ou 2 pour lineariser
+    m.setParam("Cuts", 0)
+    m.setParam("NodeLimit", 0)
+
+    x = {}
+    for i in G.nodes():
+        x[i] = m.addVar(vtype=GRB.BINARY, name=f"x_{i}")
+
+    # objective
+    m.setObjective(
+        gp.quicksum(G[i][j]["weight"]*(x[i]+x[j] -2*x[i]*x[j]) for i, j in G.edges()),
+        GRB.MAXIMIZE
+    )
+
+    m.optimize()
+
+
+
+    if m.status == GRB.OPTIMAL:
+
+        return m.objVal
+    else:
+        return m.ObjBound
+
+
+
+
+def solve_max_cut_quadratic_convex_relax(G):
+    '''Solve the original Problem (1.1)
+     1.1 in LatexTest/MaxCut.pdf
+
+
+     Parameters
+    ----------
+    G : networkx.Graph
+        Graphe of the problem
+    '''
+
+
+    m = gp.Model("max_cut_quadratic")
+    if DEBUG :
+        m.setParam('OutputFlag', 1)
+    else :
+        m.setParam('OutputFlag', 0)
+    m.setParam("Heuristics", 0)
+    m.setParam("Presolve", 0)
+    m.setParam("PreQLinearize", 0)# 0 pour convexifier
+    m.setParam("Cuts", 0)
+    m.setParam("NodeLimit", 0)
+
+    x = {}
+    for i in G.nodes():
+        x[i] = m.addVar(vtype=GRB.BINARY, name=f"x_{i}")
+
+    # objective
+    m.setObjective(
+        gp.quicksum(G[i][j]["weight"]*(x[i]+x[j] -2*x[i]*x[j]) for i, j in G.edges()),
+        GRB.MAXIMIZE
+    )
+
+    m.optimize()
+
+
+    if m.status == GRB.OPTIMAL:
+
+        return m.objVal
+    else:
+        return m.ObjBound
+
 
 
 
 
 ############################################################
 ################
-#####       Original Formulation (5.1)
+#####       New Formulation (5.1)
 ################
 ############################################################
 
-def solve_original_pb(G, V, E):
-    '''Solve de original Problem
+def solve_new_pb(G, V, E):
+    '''Solve the new Problem (5.1)
      5.1 in LatexTest/MaxCut.pdf
 
 
@@ -264,7 +358,7 @@ def solve_original_pb(G, V, E):
     
 
 
-def solve_original_pb_relaxation(G, V, E):
+def solve_new_pb_relaxation(G, V, E):
     '''Solve de original Problem
      5.1 in LatexTest/MaxCut.pdf
 
@@ -355,7 +449,7 @@ def solve_original_pb_relaxation(G, V, E):
 
 
 
-def solve_original_pb_convexe(G, V, E):
+def solve_new_pb_convexe(G, V, E):
     '''Solve de original Problem
      5.1 in LatexTest/MaxCut.pdf
 

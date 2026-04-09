@@ -387,7 +387,10 @@ if not result["success"]:
 
 node_partition, edge_partition, max_node_usage = result["partitions_nodes"], result["partitions_edges"], result["max_usage"] 
 
-
+for i in range(len(node_partition)):
+    print(f"Subgraph {i} : {len(node_partition[i])} nodes, {len(edge_partition[i])} edges")
+    print(f"  -> nodes : {node_partition[i]}")
+    print(f"  -> edges : {edge_partition[i]}")
 
 I = compute_intersection_set(node_partition)
 

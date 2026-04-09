@@ -180,7 +180,7 @@ def assign_cut_edges(G, subgraphs_nodes, max_size, report_every=50):
 
 # ========= MAIN =========
 if __name__ == "__main__":
-    path = "Instances_MAX-CUT/rudy_all/g05_60.0"
+    path = "Instances_MAX-CUT/biqbin_instances/G13_graph.txt"
     max_size = 12
     G = read_biqmac_sparse(path)
 

@@ -204,7 +204,7 @@ def solve_max_cut_quadratic_linear_relax(G):
     if DEBUG :
         m.setParam('OutputFlag', 1)
     else :
-        m.setParam('OutputFlag', 1)
+        m.setParam('OutputFlag', 0)
     m.setParam("Heuristics", 0)
     m.setParam("Presolve", 0)
     m.setParam("PreQLinearize", 2)# 1 ou 2 pour lineariser

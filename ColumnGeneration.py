@@ -15,6 +15,7 @@ import os
 import csv
 from tqdm import tqdm
 import time
+import kahip_test
 
 DEBUG = False
 
@@ -361,7 +362,7 @@ def pricing(V,E,mu,pi):
 if DEBUG:
     print("Debut du main ")
 
-#G = create_random_graph(n_vertices=20, seed= 2, max_weight=10, edge_prob=0.7)
+#G = create_random_graph(n_vertices=10, seed= 4, max_weight=10, edge_prob=0.5)
 
 
 if len(sys.argv) < 2:
@@ -379,27 +380,28 @@ if DEBUG:
 
 size_max = 15
 
-result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=10, verbose=DEBUG)
-if not result["success"]:
-    #appel deuxieme greedy sans contrainte dure
-    result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=G.number_of_nodes(), verbose=DEBUG)
+#result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=G.number_of_nodes(), verbose=DEBUG)
+
+result = kahip_test.full_partition(G,max_size=size_max, verbose=DEBUG)
+# if not result["success"]:
+#     #appel deuxieme greedy sans contrainte dure
+#     result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=G.number_of_nodes(), verbose=DEBUG)
 
 
-node_partition, edge_partition, max_node_usage = result["partitions_nodes"], result["partitions_edges"], result["max_usage"] 
 
-for i in range(len(node_partition)):
-    print(f"Subgraph {i} : {len(node_partition[i])} nodes, {len(edge_partition[i])} edges")
-    print(f"  -> nodes : {node_partition[i]}")
-    print(f"  -> edges : {edge_partition[i]}")
-
-I = compute_intersection_set(node_partition)
+node_partition, edge_partition, max_node_usage = result["subgraphs"], result["partitions_edges"], result["max_usage"]
 
 if DEBUG:
-    print('node_partition : ', node_partition)
-    print("edge partition : ", edge_partition)
-    print(len(I), " nodes in the intersection")
-    print(len(node_partition), " subgraphs in the partition")
-    print(len(edge_partition), " edges in the partition")
+    for i in range(len(node_partition)):
+        print(f"Subgraph {i} : {len(node_partition[i])} nodes, {len(edge_partition[i])} edges")
+        print(f"  -> nodes : {node_partition[i]}")
+        print(f"  -> edges : {edge_partition[i]}")
+
+#Partitioning.visualize_partitions(G, node_partition, edge_partition)
+
+print(f"Partitioning done : {len(node_partition)} subgraphs, Nbr edges in partition : {sum(len(e) for e in edge_partition)}, max node usage : {max_node_usage}")
+
+I = compute_intersection_set(node_partition)
 
 
 nb_edge_in_partition = 0
@@ -583,9 +585,9 @@ with open(csv_file, mode="a", newline="") as f:
 
     # écrire header seulement si fichier n'existe pas
     if not file_exists:
-        writer.writerow(["instance", "cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"new_linear_relax", "new_relax_conv", "max_cut_linear_relax", "max_cut_convex_relax"])
+        writer.writerow(["instance", "density","cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"new_linear_relax", "new_relax_conv", "max_cut_linear_relax", "max_cut_convex_relax"])
 
-    writer.writerow([instance_name, obj_cg, it, end_CG - start_cg, len(node_partition), nb_intersections, size_max, max_node_usage ,new_relax_cont, new_relax_conv, max_cut_linear_relax, max_cut_convex_relax])
+    writer.writerow([instance_name, len(G.edges()) / (len(G.nodes())* len(G.nodes())), obj_cg, it, end_CG - start_cg, len(node_partition), nb_intersections, size_max, max_node_usage ,new_relax_cont, new_relax_conv, max_cut_linear_relax, max_cut_convex_relax])
 
 
 

@@ -59,10 +59,15 @@ We study the binary quadratic optimization problem and show that, in the absence
 
 We consider the following binary quadratic optimization problem:
 
-\begin{align*}
+We consider the following binary quadratic optimization problem:
+
+\begin{equation}
+\begin{aligned}
 \max \quad & \sum_{i=1}^{n} \sum_{j=i+1}^{n} w_{ij} ( x_i + x_j - 2x_i x_j) \\
 \text{s.t.} \quad & x \in \{0,1\}^n
-\end{align*}
+\end{aligned}
+\label{quadratic_maxcut}
+\end{equation}
 
 \subsection{Dantzig--Wolfe Reformulation}
 
@@ -358,9 +363,11 @@ We can now formulate the pricing problem, which consists of finding a new column
 \section{QBP with Intersection}
 
     Like in the linear one let $ G = (V,E) $ be an undirected graph, with $K$  subgraph $G_k = (V_k,E_k)$ such that :
-    \begin{equation*}
+    \begin{equation}
         E = \bigcup_{k = 1}^{K} E_k
-    \end{equation*}
+        \label{partitioning}
+    \end{equation}
+    is a edges partition of the original graph $G$, and vertex of may overlap . So we can write the set of overlapping vertices as :
     \[
     \mathcal{I} = \{ i \in V | i \in V_k \text{for more than one component} \}
     \]
@@ -393,7 +400,7 @@ We can now formulate the pricing problem, which consists of finding a new column
 
 
 
-\subsection{pricing}
+\subsection{Pricing}
 
     For each subgraph $k$ we can write the following pricing problem : 
     
@@ -404,7 +411,30 @@ We can now formulate the pricing problem, which consists of finding a new column
     \end{align*}
 
 
+\subsection{Linear continuous relaxation of the original problem}
+    If we have a continuous relaxation of the original problem, we can write it as :
+    \begin{align*}
+        \max \quad & \sum_{k=1}^{K} \sum_{(i,j) \in E_k} w_{ij} ( x_i^k + x_j^k - 2x_i^k x_j^k) \\
+        \text{s.t} \quad & x_i^k = z_i & \forall k, \forall i \in \mathcal{I} \cap V_k \\
+        & 0 \le x_i^k \le 1 & \forall k, \forall i \in V_k \\
+        & 0 \le z_i \le 1 & \forall i \in \mathcal{I}
+    \end{align*}
 
+    If we relax the constraints in the objective function, we can write the following problem :
+    \begin{align*}
+        \max \quad & \sum_{k=1}^{K} \sum_{(i,j) \in E_k} w_{ij} ( z_i + z_j - 2z_i z_j) \\
+        \text{s.t} \quad & 0 \le z_i \le 1 & \forall i \in \mathcal{I}
+    \end{align*}
+
+
+    Like the set of the $K$ subgraph covers the original graph (\ref{partitioning}), we can write the objective function as :
+    \begin{align*}
+        \max \quad & \sum_{(i,j) \in E} w_{ij} ( z_i + z_j - 2z_i z_j) \\
+        \text{s.t} \quad & 0 \le z_i \le 1 & \forall i \in \mathcal{I}
+    \end{align*}
+
+    Which is exactly the continuous relaxation of the original problem (\ref{quadratic_maxcut}).
+    So now if we linearize thus continuous relaxations, we obtain the same for both of them.
 
 
     % Si probleme avec le .bib faire biber MaxCut dans le terminale, puis recompilé le .tex   (cela ajoutera les references dans le .tex)

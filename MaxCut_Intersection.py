@@ -15,6 +15,8 @@ import colorsys
 import gurobipy as gp
 from gurobipy import GRB
 import random
+import cvxpy as cp
+import numpy as np
 
 
 DEBUG = False
@@ -276,6 +278,59 @@ def solve_max_cut_quadratic_convex_relax(G):
     else:
         return m.ObjBound
 
+
+
+
+def solve_max_cut_sdp_relax_mosek(G, verbose=True):
+    """
+    Solve the SDP relaxation of Max-Cut using MOSEK
+
+    Parameters
+    ----------
+    G : networkx.Graph
+    verbose : bool
+    """
+
+    n = len(G.nodes())
+    nodes = list(G.nodes())
+    index = {node: i for i, node in enumerate(nodes)}
+
+    # Weight matrix
+    W = np.zeros((n, n))
+    for i, j in G.edges():
+        w = G[i][j]["weight"]
+        W[index[i], index[j]] = w
+        W[index[j], index[i]] = w
+
+    # SDP variable
+    X = cp.Variable((n, n), symmetric=True)
+
+    # Objective (vectorized = plus rapide)
+    obj = cp.sum(cp.multiply(W, (1 - X))) / 4
+
+    # Constraints
+    constraints = [
+        cp.diag(X) == 1,   # X_ii = 1
+        X >> 0             # PSD
+    ]
+
+    # Problem
+    prob = cp.Problem(cp.Maximize(obj), constraints)
+
+    # Solve with MOSEK
+    prob.solve(
+        solver=cp.MOSEK,
+        verbose=verbose,
+        mosek_params={
+            "MSK_DPAR_INTPNT_CO_TOL_REL_GAP": 1e-8,
+            "MSK_DPAR_INTPNT_CO_TOL_PFEAS": 1e-8,
+            "MSK_DPAR_INTPNT_CO_TOL_DFEAS": 1e-8,
+            "MSK_IPAR_PRESOLVE_USE": 0,
+
+        }
+    )
+
+    return prob.value
 
 
 

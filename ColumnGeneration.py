@@ -557,6 +557,7 @@ new_relax_cont = MaxCut_Intersection.solve_new_pb_relaxation(G,node_partition,ed
 new_relax_conv = MaxCut_Intersection.solve_new_pb_convexe(G,node_partition,edge_partition)
 max_cut_linear_relax = MaxCut_Intersection.solve_max_cut_quadratic_linear_relax(G)
 max_cut_convex_relax = MaxCut_Intersection.solve_max_cut_quadratic_convex_relax(G)
+max_cut_sdp_relax = MaxCut_Intersection.solve_max_cut_sdp_relax_mosek(G)
 
 # Faut que je compare au relaxation du model original aussi
 
@@ -574,6 +575,7 @@ print(f"Relaxation continue (new formulation 5.1) : {new_relax_cont}")
 print(f"Relaxation convexe (new formulation 5.1) : {new_relax_conv}")
 print(f"Relaxation linéaire (formulation originale 1.1) : {max_cut_linear_relax}")
 print(f"Relaxation convexe (formulation originale 1.1) : {max_cut_convex_relax}")
+print(f"Relaxation SDP (formulation originale 1.1) : {max_cut_sdp_relax}")
 #print("Optimal :", optimal)
 
 csv_file = "results.csv"
@@ -585,9 +587,24 @@ with open(csv_file, mode="a", newline="") as f:
 
     # écrire header seulement si fichier n'existe pas
     if not file_exists:
-        writer.writerow(["instance", "density","cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"new_linear_relax", "new_relax_conv", "max_cut_linear_relax", "max_cut_convex_relax"])
+        writer.writerow(["instance", "density","cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"new_linear_relax", "new_relax_conv", "max_cut_linear_relax", "max_cut_convex_relax", "max_cut_sdp_relax"])
 
-    writer.writerow([instance_name, len(G.edges()) / (len(G.nodes())* len(G.nodes())), obj_cg, it, end_CG - start_cg, len(node_partition), nb_intersections, size_max, max_node_usage ,new_relax_cont, new_relax_conv, max_cut_linear_relax, max_cut_convex_relax])
+    writer.writerow([
+        instance_name,
+        round(len(G.edges()) / (len(G.nodes()) * len(G.nodes())), 2),
+        round(obj_cg, 2),
+        it,
+        round(end_CG - start_cg, 2),
+        len(node_partition),
+        nb_intersections,
+        size_max,
+        max_node_usage,
+        round(new_relax_cont, 2),
+        round(new_relax_conv, 2),
+        round(max_cut_linear_relax, 2),
+        round(max_cut_convex_relax, 2),
+        round(max_cut_sdp_relax, 2)
+    ])
 
 
 

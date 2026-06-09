@@ -1,37 +1,74 @@
 \relax 
 \abx@aux@refcontext{nty/global//global/global}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Quadratic Non-Constrained Formulation}{1}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Original Formulation}{1}{}\protected@file@percent }
-\newlabel{quadratic_maxcut}{{1}{1}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Dantzig--Wolfe Reformulation}{1}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Pricing Problem}{1}{}\protected@file@percent }
-\abx@aux@cite{0}{maxk}
-\abx@aux@segm{0}{0}{maxk}
 \abx@aux@cite{0}{bettiol_mining}
 \abx@aux@segm{0}{0}{bettiol_mining}
-\abx@aux@cite{0}{DWR_for_BQP}
-\abx@aux@segm{0}{0}{DWR_for_BQP}
-\@writefile{toc}{\contentsline {section}{\numberline {2}Quadratic Linearly-Constrained Formulation}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Original Formulation}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Dantzig-Wolfe Reformulation}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Pricing}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}SubGraph Decomposition}{3}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Original Formulation}{3}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Dantzig-Wolfe Reformulation}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Dual}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Sub-Problem}{5}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}ILP with Intersection}{5}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Original Problem}{5}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Dantzig-Wolfe Reformulation}{6}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Pricing problem}{6}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}QBP with Intersection}{6}{}\protected@file@percent }
-\newlabel{partitioning}{{2}{6}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Original Problem}{7}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}DWR}{7}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Pricing}{7}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Linear continuous relaxation of the original problem}{7}{}\protected@file@percent }
-\abx@aux@read@bbl@mdfivesum{793FA4B510F32876A593D071631EF33B}
+\abx@aux@cite{0}{bettiol_mining}
+\abx@aux@segm{0}{0}{bettiol_mining}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Hybrid Matrix Generation}{1}{}\protected@file@percent }
+\newlabel{BQP}{{1}{1}{}{}{}}
+\abx@aux@cite{0}{Born1928Beweis}
+\abx@aux@segm{0}{0}{Born1928Beweis}
+\abx@aux@cite{0}{farhi_quantum_2014}
+\abx@aux@segm{0}{0}{farhi_quantum_2014}
+\abx@aux@cite{0}{gilliam_grover_2021}
+\abx@aux@segm{0}{0}{gilliam_grover_2021}
+\abx@aux@cite{0}{boyer_tight_1998}
+\abx@aux@segm{0}{0}{boyer_tight_1998}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Schema of the hybrid matrix generation framework.}}{2}{}\protected@file@percent }
+\newlabel{hybrid_matrix_generation}{{1}{2}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Quantum Algorithms for QUBO Problems}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.1.1}Quantum Annealing}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.1.2}Quantum Approximate Optimization Algorithm}{2}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces QAOA circuit for a 3-qubit system with one layer. Where $U_p(\gamma )$ is the problem Hamiltonian and $U_M(\beta )$ is the mixing Hamiltonian. The parameters $\gamma $ and $\beta $ are optimized to find the best approximation to the optimal solution.}}{3}{}\protected@file@percent }
+\newlabel{qaoa_circuit}{{2}{3}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Adaptive Grover Alternative Search (GAS) algorithm for finding negative reduced cost columns}}{3}{}\protected@file@percent }
+\newlabel{adaptive_gas}{{3}{3}{}{}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2.1.3}Grover Alternative Search}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Max-Cut Decomposition}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Max-Cut Quadratic Binary Formulations}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.1.1}Unconstrained Formulation}{4}{}\protected@file@percent }
+\newlabel{quadratic_maxcut}{{2}{4}{}{}{}}
+\newlabel{dwr_quadratic_maxcut}{{3}{4}{}{}{}}
+\newlabel{pricing_quadratic_maxcut}{{4}{4}{}{}{}}
+\abx@aux@cite{0}{maxk}
+\abx@aux@segm{0}{0}{maxk}
+\abx@aux@cite{0}{carlson_scheduling_1966}
+\abx@aux@segm{0}{0}{carlson_scheduling_1966}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.1.2}Constrained Formulation}{5}{}\protected@file@percent }
+\newlabel{thm:optimal_solution}{{1}{5}{}{}{}}
+\newlabel{quadratic_constrained_maxcut}{{5}{5}{}{}{}}
+\newlabel{dwr_quadratic_constrained_maxcut}{{6}{5}{}{}{}}
+\newlabel{dwr_quadratic_constrained_maxcut_simplified}{{7}{6}{}{}{}}
+\newlabel{pricing_quadratic_constrained_maxcut}{{8}{6}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Max-Cut SubGraph Decomposition}{6}{}\protected@file@percent }
+\newlabel{Subgraph-decomp}{{3.2}{6}{}{}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.2.1}Max-Cut Decomposition with Disjoint Subgraphs}{6}{}\protected@file@percent }
+\newlabel{subgraphe_decomposition_model}{{9}{7}{}{}{}}
+\newlabel{dwr_subgraph_decomposition_model}{{10}{7}{}{}{}}
+\newlabel{dwr_subgraph_decomposition_model_simplified}{{11}{8}{}{}{}}
+\newlabel{dual_subgraph_decomposition_model}{{12}{8}{}{}{}}
+\newlabel{pricing_subgraph_decomposition_model}{{13}{8}{}{}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.2.2}QBP with Intersection}{8}{}\protected@file@percent }
+\newlabel{partitioning}{{14}{8}{}{}{}}
+\newlabel{Intersection}{{15}{9}{}{}{}}
+\newlabel{quadratic_maxcut_intersect}{{16}{9}{}{}{}}
+\newlabel{DWR_quadratic_maxcut_intersect}{{20}{10}{}{}{}}
+\newlabel{pricing_quadratic_maxcut_intersect}{{21}{10}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Results}{10}{}\protected@file@percent }
+\newlabel{results}{{4}{10}{}{}{}}
+\newlabel{CG_qa_results}{{2.1.1}{12}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Results of the column generation with QA to solve pricing}}{12}{}\protected@file@percent }
+\newlabel{CG_qaoa_results}{{2.1.2}{13}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Results of the column generation with QAOA to solve pricing}}{13}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Comparison of relaxation bounds. The "Column generation" column shows the bound obtained from the column generation approach with the forumulation with intersection (\ref {quadratic_maxcut_intersect}), while the "QUBO cont." and "QUBO Convex" columns show the bounds obtained from the continuous and convex relaxations of the QUBO formulation (\ref {quadratic_maxcut}), respectively. The "QBI cont." and "QBI Convex" columns show the bounds obtained from the continuous and convex relaxations of the QBI formulation (\ref {quadratic_maxcut_intersect}), respectively. The "SDP" column shows the bound obtained from a semidefinite programming relaxation for the QUBO formulation (\ref {quadratic_maxcut}), and the "Optimal" column shows the optimal value of the max-cut problem for each instance.}}{14}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Column generation with the forumulation with intersection (\ref {quadratic_maxcut_intersect}) statistics}}{14}{}\protected@file@percent }
+\abx@aux@read@bbl@mdfivesum{7ED9309B87B35EF9C22D10E36D46D39C}
 \abx@aux@defaultrefcontext{0}{bettiol_mining}{nty/global//global/global}
-\abx@aux@defaultrefcontext{0}{DWR_for_BQP}{nty/global//global/global}
+\abx@aux@defaultrefcontext{0}{Born1928Beweis}{nty/global//global/global}
+\abx@aux@defaultrefcontext{0}{boyer_tight_1998}{nty/global//global/global}
+\abx@aux@defaultrefcontext{0}{carlson_scheduling_1966}{nty/global//global/global}
 \abx@aux@defaultrefcontext{0}{maxk}{nty/global//global/global}
-\gdef \@abspage@last{8}
+\abx@aux@defaultrefcontext{0}{farhi_quantum_2014}{nty/global//global/global}
+\abx@aux@defaultrefcontext{0}{gilliam_grover_2021}{nty/global//global/global}
+\gdef \@abspage@last{14}

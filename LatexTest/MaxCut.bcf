@@ -2361,9 +2361,14 @@
     <bcf:datasource type="file" datatype="bibtex" glob="false">biblio.bib</bcf:datasource>
   </bcf:bibdata>
   <bcf:section number="0">
-    <bcf:citekey order="1" intorder="1">maxk</bcf:citekey>
+    <bcf:citekey order="1" intorder="1">bettiol_mining</bcf:citekey>
     <bcf:citekey order="2" intorder="1">bettiol_mining</bcf:citekey>
-    <bcf:citekey order="3" intorder="1">DWR_for_BQP</bcf:citekey>
+    <bcf:citekey order="3" intorder="1">Born1928Beweis</bcf:citekey>
+    <bcf:citekey order="4" intorder="1">farhi_quantum_2014</bcf:citekey>
+    <bcf:citekey order="5" intorder="1">gilliam_grover_2021</bcf:citekey>
+    <bcf:citekey order="6" intorder="1">boyer_tight_1998</bcf:citekey>
+    <bcf:citekey order="7" intorder="1">maxk</bcf:citekey>
+    <bcf:citekey order="8" intorder="1">carlson_scheduling_1966</bcf:citekey>
   </bcf:section>
   <!-- SORTING TEMPLATES -->
   <bcf:sortingtemplate name="nty">

@@ -46,3 +46,102 @@
 	pages = {105735},
 	file = {Mining for diamonds—Matrix generation algorithms for binary quadratically constrained quadratic problems - 1-s2.0-S0305054822000375-main.pdf:/home/lipn/Zotero/storage/QZ8PK2PU/Mining for diamonds—Matrix generation algorithms for binary quadratically constrained quadratic problems - 1-s2.0-S0305054822000375-main.pdf:application/pdf},
 }
+
+
+
+@article{carlson_scheduling_1966,
+	title = {Scheduling to {Minimize} {Interaction} {Cost}},
+	volume = {14},
+	issn = {0030-364X, 1526-5463},
+	url = {https://pubsonline.informs.org/doi/10.1287/opre.14.1.52},
+	doi = {10.1287/opre.14.1.52},
+	abstract = {A model is developed for a scheduling problem in which several activities are competing for a limited number of facilities. It is assumed that any number of activities may be scheduled on any single facility; however there is an interaction cost corresponding to every combination of two activities scheduled on the same facility. This problem is a quadratic program with a rather special structure. An efficient algorithm is developed for determining feasible schedules that are local minima. The nonconvexity of the objective function prevents the identification of a global minimum.},
+	language = {en},
+	number = {1},
+	urldate = {2026-05-21},
+	journal = {Operations Research},
+	author = {Carlson, R. C. and Nemhauser, G. L.},
+	month = feb,
+	year = {1966},
+	pages = {52--58},
+	file = {PDF:/home/lipn/Zotero/storage/SYT4W8IC/Carlson et Nemhauser - 1966 - Scheduling to Minimize Interaction Cost.pdf:application/pdf},
+}
+
+
+@article{Born1928Beweis,
+  author    = {Born, Max and Fock, Vladimir},
+  title     = {Beweis des Adiabatensatzes},
+  journal   = {Zeitschrift f{\"u}r Physik},
+  year      = {1928},
+  volume    = {51},
+  number    = {3--4},
+  pages     = {165--180},
+  doi       = {10.1007/BF01343193},
+  publisher = {Springer},
+  language  = {German}
+}
+
+
+
+
+@misc{farhi_quantum_2014,
+	title = {A {Quantum} {Approximate} {Optimization} {Algorithm}},
+	url = {http://arxiv.org/abs/1411.4028},
+	doi = {10.48550/arXiv.1411.4028},
+	abstract = {We introduce a quantum algorithm that produces approximate solutions for combinatorial optimization problems. The algorithm depends on a positive integer p and the quality of the approximation improves as p is increased. The quantum circuit that implements the algorithm consists of unitary gates whose locality is at most the locality of the objective function whose optimum is sought. The depth of the circuit grows linearly with p times (at worst) the number of constraints. If p is fixed, that is, independent of the input size, the algorithm makes use of efficient classical preprocessing. If p grows with the input size a different strategy is proposed. We study the algorithm as applied to MaxCut on regular graphs and analyze its performance on 2-regular and 3-regular graphs for fixed p. For p = 1, on 3-regular graphs the quantum algorithm always finds a cut that is at least 0.6924 times the size of the optimal cut.},
+	urldate = {2025-11-24},
+	author = {Farhi, Edward and Goldstone, Jeffrey and Gutmann, Sam},
+	month = nov,
+	year = {2014},
+	note = {arXiv:1411.4028 [quant-ph]},
+	keywords = {QAOA},
+	file = {Farhi et al. - 2014 - A Quantum Approximate Optimization Algorithm.pdf:/home/lipn/Zotero/storage/MYAI3A6E/Farhi et al. - 2014 - A Quantum Approximate Optimization Algorithm.pdf:application/pdf},
+}
+
+
+
+@article{gilliam_grover_2021,
+	title = {Grover {Adaptive} {Search} for {Constrained} {Polynomial} {Binary} {Optimization}},
+	volume = {5},
+	issn = {2521-327X},
+	url = {http://arxiv.org/abs/1912.04088},
+	doi = {10.22331/q-2021-04-08-428},
+	abstract = {In this paper we discuss Grover Adaptive Search (GAS) for Constrained Polynomial Binary Optimization (CPBO) problems, and in particular, Quadratic Unconstrained Binary Optimization (QUBO) problems, as a special case. GAS can provide a quadratic speed-up for combinatorial optimization problems compared to brute force search. However, this requires the development of efficient oracles to represent problems and flag states that satisfy certain search criteria. In general, this can be achieved using quantum arithmetic, however, this is expensive in terms of Toffoli gates as well as required ancilla qubits, which can be prohibitive in the near-term. Within this work, we develop a way to construct efficient oracles to solve CPBO problems using GAS algorithms. We demonstrate this approach and the potential speed-up for the portfolio optimization problem, i.e. a QUBO, using simulation and experimental results obtained on real quantum hardware. However, our approach applies to higher-degree polynomial objective functions as well as constrained optimization problems.},
+	language = {en},
+	urldate = {2025-12-14},
+	journal = {Quantum},
+	author = {Gilliam, Austin and Woerner, Stefan and Gonciulea, Constantin},
+	month = apr,
+	year = {2021},
+	note = {arXiv:1912.04088 [quant-ph]},
+	keywords = {QUBO, Quantum Physics, Computer Science - Emerging Technologies, Grover},
+	pages = {428},
+	annote = {Utilse grover pour trouver des minimum. Encode d’abord les resultat du polynome dans d’autre qubits et les superpose a probabilité equivalente. Puis utilise l’oracle de grover classique pour regarder qu’elle valeurs sont negatifs (premier qbits de la valeurs). Il fait ca en ajoutant une constante differentes a chaque fois ce qui lui permet de trouver un minimum. 
+Pourrais etre utilisé pour trouver des resultats negatifs dans un prcing (sans devoir utilisé cette constante donc). Mais utilise un grand nombre de qbits et de porte.
+
+},
+	file = {PDF:/home/lipn/Zotero/storage/ZSMXN6GS/Gilliam et al. - 2021 - Grover Adaptive Search for Constrained Polynomial Binary Optimization.pdf:application/pdf},
+}
+
+
+
+@article{boyer_tight_1998,
+	title = {Tight {Bounds} on {Quantum} {Searching}},
+	volume = {46},
+	issn = {1521-3978},
+	url = {https://onlinelibrary.wiley.com/doi/abs/10.1002/%28SICI%291521-3978%28199806%2946%3A4/5%3C493%3A%3AAID-PROP493%3E3.0.CO%3B2-P},
+	doi = {10.1002/(SICI)1521-3978(199806)46:4/5<493::AID-PROP493>3.0.CO;2-P},
+	abstract = {We provide a tight analysis of Grover's algorithm for quantum database searching. We give a simple closed-form formula for the probability of success after any given number of iterations of the algorithm. This allows us to determine the number of iterations necessary to achieve almost certainty of finding the answer. Furthermore, we analyse the behaviour of the algorithm when the element to be found appears more than once in the table and we provide a new algorithm to find such an element even when the number of solutions is not known ahead of time. Finally, we provide a lower bound on the efficiency of any possible quantum database searching algorithm and we show that Grover's algorithm comes within 2.62\% of being optimal.},
+	language = {en},
+	number = {4-5},
+	urldate = {2026-01-12},
+	journal = {Fortschritte der Physik},
+	author = {Boyer, Michel and Brassard, Gilles and Høyer, Peter and Tapp, Alain},
+	year = {1998},
+	note = {\_eprint: https://onlinelibrary.wiley.com/doi/pdf/10.1002/\%28SICI\%291521-3978\%28199806\%2946\%3A4/5\%3C493\%3A\%3AAID-PROP493\%3E3.0.CO\%3B2-P},
+	keywords = {Grover},
+	pages = {493--505},
+	annote = {Parle du nombre optimal d’iteration de grover dans plusieurs cas. Le cas ou il y’a une solution, le cas avec plusieurs solution et le cas avecun nombre inconnu de solution
+},
+	file = {Full Text PDF:/home/lipn/Zotero/storage/KTDL7LXP/Boyer et al. - 1998 - Tight Bounds on Quantum Searching.pdf:application/pdf;Snapshot:/home/lipn/Zotero/storage/UHH8SZYQ/5493AID-PROP4933.0.html:text/html},
+}

@@ -1,0 +1,205 @@
+\subsection{Quantum Algorithms for QUBO Problems}
+
+To solve the QUBO pricing problems, different quantum algorithms such as the Quantum Annealing (QA), the Quantum Approximate Optimization Algorithm (QAOA) and a variant of the Grover Alternative Search (GAS) was concidered
+
+\subsubsection{Quantum Annealing}
+
+An intuitive way to solve QUBO with quantum framework is to use the Quantum Annealing (QA) approach. QA is a metaheuristic optimization algorithm that uses quantum mechanics principles to find the global minimum of a cost function. It is based on the concept of adiabatic quantum computation and adiabatic theorem (Born et al. \cite{Born1928Beweis}), where the system is initialized in a simple ground state and then slowly evolved to a more complex Hamiltonian that encodes the problem to be solved. The idea is that if the evolution is slow enough, the system will remain in its ground state, which corresponds to the optimal solution of the problem.
+
+
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+input\_name & iterations & classical\_call & final\_dim \\
+\hline
+ins.16.v1 & 323 & 131 & 153 \\
+ins.16.v2 & 255 & 90 & 141 \\
+ins.16.v3 & 85 & 21 & 31 \\
+ins.16.v5 & 85 & 21 & 31 \\
+ins.16.v6 & 85 & 21 & 31 \\
+\hline
+ins.17.v1 & 198 & 68 & 134 \\
+ins.17.v2 & 198 &  49 & 100 \\
+ins.17.v3 & 108 & 26 & 38 \\
+ins.17.v5 & 90 & 23 & 62 \\
+ins.17.v6 & 90 & 24 & 38 \\
+\hline
+ins.18.v1 & 967 & 102 & 124 \\
+ins.18.v2 & 399 & 167 & 172 \\
+ins.18.v3 & 95 & 26 & 36 \\
+ins.18.v5 & 95 & 26 & 36 \\
+ins.18.v6 & 95 & 26 & 36 \\
+\hline
+ins.19.v1 & 200 & 57 & 58 \\
+ins.19.v2 & 340 & 132 & 136 \\
+ins.19.v3 & 300 & 70 & 86 \\
+ins.19.v5 & 300 & 70 & 86 \\
+ins.19.v6 & 300 & 70 & 86 \\
+\hline
+ins.20.v1 & 336 & 92 & 190 \\
+ins.20.v2 & 483 & 158 & 202 \\
+ins.20.v3 & 210 & 57 & 113 \\
+ins.20.v5 & 210 & 57 & 113 \\
+ins.20.v6 & 210 & 57 & 113 \\
+\hline
+ins.21.v1 & 616 & 238 & 406 \\
+ins.21.v2 & 776& 401 & 512 \\
+ins.21.v3 & 946 & 440 & 429 \\
+ins.21.v5 & 110 & 32 & 48 \\
+ins.21.v6 & 110 & 29 & 45 \\
+\hline
+ins.22.v1 & 621 & 211 & 396 \\
+ins.22.v2 & 630 & 272 & 376 \\
+ins.22.v3 & 138 & 31 & 47 \\
+ins.22.v5 & 138 & 31 & 47 \\
+ins.22.v6 & 138 & 31 & 47 \\
+\hline
+ins.23.v3 & 168 & 35 & 70 \\
+ins.23.v5 & 168 & 35 & 70 \\
+ins.23.v6 & 168 & 35 & 70 \\
+\hline
+ins.24.v1 & 2712 & 381 & 707 \\
+ins.24.v2 & 1675 & 432 & 504 \\
+ins.24.v3 & 150 & 35 & 53 \\
+ins.24.v5 & 150 & 35 & 53 \\
+ins.24.v6 & 150 & 35 & 53 \\
+\hline
+ins.25.v1 & 1144 & 381 & 528 \\
+ins.25.v2 & 1240 & 432 & 644 \\
+ins.25.v3 & 130 & 35 & 51 \\
+ins.25.v5 & 130 & 35 & 51 \\
+ins.25.v6 & 130 & 35 & 51 \\
+\hline
+\end{tabular}
+\label{CG_qa_results}
+\caption{Results of the column generation with QA to solve pricing}
+\end{table}
+
+
+
+
+
+
+
+
+\subsubsection{Quantum Approximate Optimization Algorithm}
+
+One of the most promising quantum algorithms for solving combinatorial optimization problems is the Quantum Approximate Optimization Algorithm (QAOA) (farhi et al. \cite{farhi_quantum_2014}). QAOA is a hybrid quantum-classical algorithm that combines classical optimization techniques with quantum computation. It can be seen has the discrete version of the adiabatic quantum computation. The algorithm alternates between applying a problem Hamiltonian, which encodes the cost function of the optimization problem, and a mixing Hamiltonian, which helps to explore the solution space at each layer (Fig \ref{qaoa_circuit} represent one layer). The parameters of these Hamiltonians are optimized using classical optimization methods to find the best approximation to the optimal solution.
+
+\begin{figure}
+\centering
+\begin{quantikz}[column sep=0.8em, row sep=0.6em]
+\lstick{$\ket{0}$} & \gate{H} & \gate[wires=3]{U_p(\gamma)} & \gate[wires=3]{U_M(\beta)} & \meter{} & \qw \\
+\lstick{$\ket{0}$} & \gate{H} &                              &                              & \meter{} & \qw \\
+\lstick{$\ket{0}$} & \gate{H} &                              &                              & \meter{} & \qw
+\end{quantikz}
+\caption{QAOA circuit for a 3-qubit system with one layer. Where $U_p(\gamma)$ is the problem Hamiltonian and $U_M(\beta)$ is the mixing Hamiltonian. The parameters $\gamma$ and $\beta$ are optimized to find the best approximation to the optimal solution.}
+\label{qaoa_circuit}
+\end{figure}
+
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+input\_name & iterations & classical\_call & final\_dim \\
+\hline
+ins.16.v1  & 153.0 & 18.0 & 298.0 \\
+ins.16.v2  & 112540.0 & 16.0 & 33296.0 \\ 
+\hline
+ins.17.v1  & 126.0 & 19.0& 251.0 \\
+ins.17.v2  & 126.0 & 18.0 & 254.0 \\
+ins.17.v3  & 109908.0 & 17.0 & 30668.0 \\
+ins.17.v5  & 54.0 & 19.0 & 146.0 \\
+\hline
+ins.19.v1  & 600.0 & 59.0 & 447.0 \\
+ins.19.v2  & 380.0 & 36.0  & 583.0 \\
+ins.19.v3  & 140.0 & 24.0 & 274.0 \\
+ins.19.v5  & 140.0 & 24.0 & 274.0 \\
+ins.19.v6  & 160.0 & 24.0 & 243.0 \\
+\hline
+ins.20.v1  & 189.0 & 30.0 & 383.0 \\
+ins.20.v2  & 336.0 & 40.0 & 374.0 \\
+ins.20.v3  & 28.0 & 7.0 & 741.0 \\
+ins.20.v5  & 798.0 & 88.0 & 836.0 \\
+ins.20.v6  & 714.0 & 95.0 & 598.0 \\
+\hline
+ins.21.v1  & 462.0 & 73.0 & 512.0 \\
+ins.21.v2  & 572.0 & 93.0 & 532.0 \\
+ins.21.v3  & 198.0 & 34.0 & 363.0 \\
+ins.21.v5  & 440.0 & 92.0 & 251.0 \\
+ins.21.v6  & 132.0 & 36.0 & 186.0 \\ 
+\hline
+ins.22.v1  & 644.0 & 128.0 & 570.0 \\
+ins.22.v2  & 644.0 & 102.0 & 784.0 \\
+ins.22.v3  & 184.0 & 41.0 & 322.0 \\
+ins.22.v5  & 230.0 & 42.0 & 336.0 \\
+ins.22.v6  & 84.0 & 41.0 & 326.0 \\
+\hline
+ins.23.v3  & 1224.0 & 202.0 & 565.0 \\
+ins.23.v5  & 1416.0 & 339.0 & 645.0 \\
+ins.23.v6  & 672.0 & 161.0 & 497.0 \\
+\hline
+ins.24.v1  & 2975.0 & 653.0 & 2376.0 \\
+ins.24.v2  & 2400.0 & 456.0 & 2273.0 \\
+ins.24.v3  & 525.0 & 137.0 & 325.0 \\
+ins.24.v5  & 525.0 & 137.0 & 325.0 \\
+ins.24.v6  & 250.0 & 68.0 & 282.0 \\
+\hline
+ins.25.v1  & 2028.0 & 519.0 & 1672.0 \\
+ins.25.v2  & 1664.0 & 428.0 & 907.0 \\
+ins.25.v3  & 208.0 & 64.0 & 258.0 \\
+ins.25.v5  & 208.0 & 64.0 & 258.0 \\
+ins.25.v6  & 260.0 & 71.0 & 269.0 \\
+\hline
+\end{tabular}
+\label{CG_qaoa_results}
+\caption{Results of the column generation with QAOA to solve pricing}
+\end{table}
+
+
+
+
+\subsubsection{Grover Alternative Search}
+
+Grover's algorithm is a quantum algorithm that provides a quadratic speedup for unstructured search problems. It can be adapted to solve optimization problems by using it as a subroutine to find the minimum of a cost function. 
+The main idea is with to flag with grover's algorithm the states that correspond to solutions with a cost function value less than a certain threshold. By iteratively adjusting the threshold and applying Grover's algorithm, we can find the optimal solution to the optimization problem. This approach is often referred to as Grover Alternative Search (GAS) (gilliam et al. \cite{gilliam_grover_2021}).
+In the context of column generation, GAS can be used to find negative reduced cost columns by using juste one step of GAS where we flag the solutions with negative reduced cost.
+However, the Grover's algorithm have an optimal number of iterations that is proportional to the square root of the number of possible solutions (here the negative ones).
+But in practice, this number is not know in advance. 
+To overcome this issue, we can use an adaptive version of GAS (Fig \ref{adaptive_gas}) proposed by boyer et al. \cite{boyer_tight_1998} that adjusts the number of iterations based on the observed results. 
+This adaptive approach can help to improve the performance of GAS in finding negative reduced cost columns in the context of column generation. 
+
+
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[scale=0.7, transform shape,
+        node distance=1cm,
+        box/.style={rectangle, draw, thick, align=center, minimum width=4cm, minimum height=0.8cm},
+        decision/.style={diamond, draw, thick, aspect=2, align=center},
+        arrow/.style={->, thick}
+    ]
+
+
+    \node[box] (init) {$m = 1$ \\ $\lambda = \frac{8}{7}$};
+    \node[box, below=of init] (random) {take k random $\in  [0:m]$};
+    \node[box, below=of random] (GAS) {GAS with k Grover iterations};
+    \node[box, left=1cm of GAS](incrm) {$m = \lambda m$};
+    \node[decision, below= of GAS] (mesure) {Is the output \\ $ < 0  $ ?};
+    \node[box, below=1.2cm of mesure] (end) {Repeat the GAS for k iterations \\ to possibly find other solutions};
+
+
+    \draw[arrow] (init) -- (random);
+    \draw[arrow] (random) -- (GAS);
+    \draw[arrow] (GAS) -- (mesure);
+    \draw[arrow] (mesure) -- node[left]{yes} (end);
+    \draw[arrow] (mesure.west) -| node[left]{No} (incrm.south);
+    \draw[arrow] (incrm.north) |- (random.west);
+
+    \end{tikzpicture}
+
+    \caption{Adaptive Grover Alternative Search (GAS) algorithm for finding negative reduced cost columns}
+    \label{adaptive_gas}
+\end{figure}

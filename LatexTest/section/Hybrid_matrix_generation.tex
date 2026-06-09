@@ -1,0 +1,58 @@
+
+Consider a Binary Quadratically Constrained Quadratic Problem (BQCQP):
+\begin{equation}
+    \begin{aligned}
+        \max \quad & x^{T} Q x \\
+        \text{s.t.} \quad & x^{T} A_{i} x \leq b_{i}, \quad \forall i \in I, \\
+        & x \in \{0,1\}^{n},
+    \end{aligned}
+    \label{BQP}
+\end{equation}
+
+\noindent
+where \( I \) is the index set of the constraints, \( Q \) and \( A_i \) are symmetric real \( n \times n \) matrices, and \( b_i \in \mathbb{R} \quad \forall i \in I\) .
+
+In order to solve this problem, Bettiol et al.\cite{bettiol_mining} propose a matrix generation procedure in which the pricing problems are formulated as Quadratic Unconstrained Binary Optimization (QUBO) problems.
+
+The fact that quantum algorithms can be used to solve heuristically such QUBOs motivates the development of hybrid approaches capable of handling BQCQPs deterministically.
+The framework studied in this paper is in the continuity of the work of Bettiol et al.\cite{bettiol_mining} and is based on the use of a matrix generation procedure in which the pricing problems are formulated as QUBO problems.
+At the difference that the pricing problems are solved using quantum algorithms (Fig. \ref{hybrid_matrix_generation}). 
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale=0.6, transform shape,
+    node distance=1cm,
+    box/.style={rectangle, draw, thick, align=center, minimum width=4cm, minimum height=0.8cm},
+    decision/.style={diamond, draw, thick, aspect=2, align=center},
+    arrow/.style={->, thick}
+]
+
+
+\node[box] (init) {Initial set of variables};
+\node[box, below=of init] (rmp) {Solve RMP};
+\node[box, below=of rmp] (sub) {Solve Pricing Problem \\ with Quantum Algorithm};
+\node[box, left=1cm of sub](add) {Add new variables};
+\node[decision, below=1.2cm of sub] (dec) {Negative cost?};
+\node[box, below=1cm of dec] (classique) {Solve Pricing Problem \\ with classic solver};
+\node[decision, below=1cm of classique] (findclass) {Negative cost ?};
+\node[box, right=2cm of findclass] (opt) {Optimality};
+
+\draw[arrow] (init) -- (rmp);
+\draw[arrow] (rmp) -- (sub);
+\draw[arrow] (sub) -- (dec);
+\draw[arrow] (classique.south) -- (findclass.north);
+\draw[arrow] (findclass.west) -| (add.south);
+\draw[arrow] (findclass.east) -- node[above]{No} (opt);
+
+
+\draw[arrow] (add.north) |- (rmp.west);
+\draw[arrow] (dec.south) -- node[right]{No} (classique.north);
+\draw[arrow] (dec.west)  -| node[left]{Yes} (add.south);
+
+\end{tikzpicture}
+\caption{Schema of the hybrid matrix generation framework.}
+\label{hybrid_matrix_generation}
+\end{figure}
+
+However, classical tecnhniques are still used to solve master problem and some pricing problems as verification because of the heuristic nature of quantum algorithms. We use the classical solver to solve the pricing problem when the quantum algorithm does not find a negative cost variable, in order to verify that there is no negative cost variable or to find one if it exists.
+This guarantees the optimality of the solution provided by the procedure.

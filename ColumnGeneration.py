@@ -1,6 +1,8 @@
 import numpy as np
 from itertools import combinations
 import networkx as nx
+from qiskit_optimization import QuadraticProgram
+from qiskit_optimization.converters import QuadraticProgramToQubo
 from scipy.optimize import linprog
 import matplotlib
 import matplotlib.pyplot as plt
@@ -16,6 +18,9 @@ import csv
 from tqdm import tqdm
 import time
 import kahip_test
+import GAS
+import Dwave_pricing
+import pandas as pd
 
 DEBUG = False
 
@@ -285,7 +290,7 @@ def add_column(it,k,x):
     return var
 
 
-def pricing(V,E,mu,pi):
+def pricing(V,E,mu,pi,nb_call ,quantum=True):
     '''
     Solve the pricing problem
     5.3 in LatexTest/MaxCut.pdf
@@ -301,6 +306,11 @@ def pricing(V,E,mu,pi):
         value of duals variables mu
     pi : float
         value of dual variable pi  
+    nb_call : tab[int]
+        counter for qauntum and classical call
+    quantum : Default True
+        If we use quantum solver or not
+    
 
     Output
     ----------
@@ -308,44 +318,115 @@ def pricing(V,E,mu,pi):
         Mapping node -> {0,1} indicating the cut assignment.
     '''
 
+    if not quantum:
+        nb_call[1] += 1
+        pricing_model = gp.Model("pricing_model_problem")
+        if DEBUG :
+            pricing_model.setParam('OutputFlag', 1)
+        else :
+            pricing_model.setParam('OutputFlag', 0)
 
-    pricing = gp.Model("pricing_problem")
-    if DEBUG :
-        pricing.setParam('OutputFlag', 1)
+        #x[i] binary
+        x = {}
+        for i in V:
+            x[i] = pricing_model.addVar(vtype=GRB.BINARY, name=f"x_{i}")
+
+        pricing_model.setObjective(
+            gp.quicksum(G[i][j]["weight"]*(x[i]+x[j]-2*x[i]*x[j]) for (i,j) in E if G.has_edge(i, j))
+            - gp.quicksum(mu[i]*x[i] for i in compute_intersection_set([I,V]))
+            - pi,
+            GRB.MAXIMIZE
+        )
+        #pricing_model.write("pricing_model.lp")
+        #breakpoint()
+        pricing_model.optimize()
+
+        if pricing_model.status != GRB.OPTIMAL:
+            raise ValueError("No optimal solution found.")
+
+        if DEBUG:
+            print("Optimal objective:", pricing_model.ObjVal)
+
+        column = {}
+        for v in pricing_model.getVars() :
+            column[int(v.VarName.split("_")[-1])]= v.X
+
+
+        if DEBUG:
+            print("pricing_model solution : ",column)
+
+        
+
+        return pricing_model.objVal, column
+    
     else :
-        pricing.setParam('OutputFlag', 0)
+        #resolution avec Dwave
+        nb_call[0] += 1
 
-    #x[i] binary
-    x = {}
-    for i in V:
-        x[i] = pricing.addVar(vtype=GRB.BINARY, name=f"x_{i}")
-
-    pricing.setObjective(
-        gp.quicksum(G[i][j]["weight"]*(x[i]+x[j]-2*x[i]*x[j]) for (i,j) in E if G.has_edge(i, j))
-        - gp.quicksum(mu[i]*x[i] for i in compute_intersection_set([I,V]))
-        - pi,
-        GRB.MAXIMIZE
-    )
+        obj_val, column = Dwave_pricing.dwave_optimize(V, E, G, I, pi, mu)
 
 
-    pricing.optimize()
+        if obj_val <= 1e-8 :
 
-    if pricing.status != GRB.OPTIMAL:
-        raise ValueError("No optimal solution found.")
-
-    if DEBUG:
-        print("Optimal objective:", pricing.ObjVal)
-
-    column = {}
-    for v in pricing.getVars() :
-        column[int(v.VarName.split("_")[-1])]= v.X
+            # Resolution classique du prcing pour verification
+            obj_val, column = pricing(V,E,mu,pi,nb_call,quantum=False)
 
 
-    if DEBUG:
-        print("pricing solution : ",column)
 
-    return pricing.objVal, column
+        return obj_val, column
 
+        # # Resolution avec le GAS     
+        # qp = QuadraticProgram("pricing_problem")
+        # for i in V:
+        #     qp.binary_var(name=f"x_{i}")
+
+        # linear = {f"x_{i}": 0 for i in V}
+        # quadratic = {}
+        # const = 0
+
+        # for (i, j) in E:
+        #     if G.has_edge(i, j):
+        #         w = G[i][j]["weight"]
+
+        #         xi = f"x_{i}"
+        #         xj = f"x_{j}"
+
+        #         # w * x_i
+        #         linear[xi] += w
+        #         linear[xj] += w
+
+        #         # -2 w x_i x_j
+        #         quadratic[(xi, xj)] = quadratic.get((xi, xj), 0) - 2 * w
+
+        # for i in compute_intersection_set([I, V]):
+        #     xi = f"x_{i}"
+        #     linear[xi] -= mu[i]
+
+        # #EN maximum il va changer les signes et minimiser
+        # qp.maximize(
+        #     linear=linear,
+        #     quadratic=quadratic,
+        #     constant=const
+        # )
+
+
+        # converter = QuadraticProgramToQubo()
+        # qubo = converter.convert(qp)
+        # #print(qubo)
+
+        # top_sol = GAS.GAS_optimize(qubo,num_value_qubits=5)
+
+        # obj_val = float(top_sol[0]["fval"])
+
+        # sol = top_sol[0]["solution"]
+
+        # column = {}
+        # for i, v in enumerate(V):
+        #     column[v] = sol[i]
+
+        # #je retourne -obj_val parce dans le GAS je cherche les valeurs negatif de -qubo
+        # return -obj_val, column
+        
 
 
 
@@ -365,11 +446,12 @@ if DEBUG:
 #G = create_random_graph(n_vertices=10, seed= 4, max_weight=10, edge_prob=0.5)
 
 
-if len(sys.argv) < 2:
-    raise ValueError("Usage: python script.py <instance_path>")
+print(gp.gurobi.version())
+
 
 instance_path = sys.argv[1]
 instance_name = os.path.basename(instance_path)
+
 
 G = read_biqmac_sparse(instance_path)
 
@@ -506,6 +588,8 @@ if DEBUG:
 #####       CG main body
 ################
 ############################################################
+#nb_quantum_call [0] nb_classical_call [1]
+nb_call = [0,0]
 
 start_cg = time.time()
 
@@ -517,7 +601,7 @@ while (not stop) :
     it += 1
 
     if it % 10 == 0 :
-        print("-"*20," it : ", it ," || solution : ",obj,"-"*20 )
+       print("-"*20," it : ", it ," || solution : ",obj,"-"*20 )
 
     stop = True
 
@@ -528,22 +612,26 @@ while (not stop) :
 
 
     #duals
+
+
+    
     mu = {k : {i: intersections[k][i].Pi for i in intersections[k]} for k in range(len(intersections))}
     pi = {k : convexity[k].Pi for k in range(len(node_partition))}
 
+    
     for k in range(len(node_partition)):
         
         if not list_stop[k]:
 
-            red_cost, new_col = pricing(node_partition[k],edge_partition[k],mu[k],pi[k])
+            red_cost, new_col = pricing(node_partition[k],edge_partition[k],mu[k],pi[k], nb_call, quantum = True)
             if DEBUG:
                 print("x : ", new_col, " red_cost = ", red_cost)
-
             if red_cost > 1e-8 :
                 stop = False
                 add_column(it,k,new_col)
             else:
                 list_stop[k] = True
+                print(f"Subgraphe {k} closed")
 
     obj = master.ObjVal
     print(obj)
@@ -553,15 +641,6 @@ while (not stop) :
 print("-"*25, " Solution ", "-"*25)
 
 obj_cg = master.ObjVal
-new_relax_cont = MaxCut_Intersection.solve_new_pb_relaxation(G,node_partition,edge_partition)
-new_relax_conv = MaxCut_Intersection.solve_new_pb_convexe(G,node_partition,edge_partition)
-max_cut_linear_relax = MaxCut_Intersection.solve_max_cut_quadratic_linear_relax(G)
-max_cut_convex_relax = MaxCut_Intersection.solve_max_cut_quadratic_convex_relax(G)
-max_cut_sdp_relax = MaxCut_Intersection.solve_max_cut_sdp_relax_mosek(G)
-
-# Faut que je compare au relaxation du model original aussi
-
-#optimal = MaxCut_Intersection.solve_original_pb(G,node_partition,edge_partition)
 
 print(f"Instance : {instance_name}")
 print(f"Number of edges in the partition : {nb_edge_in_partition}")
@@ -570,6 +649,19 @@ print(f"Max node usage in partition : {max_node_usage} \n")
 
 
 print(f"obj CG : {obj_cg} ({end_CG - start_cg:.2f} s)" )
+print(f"Nb it : {it}, with {nb_call[0]} pricing solved by quantum and {nb_call[1]} by classical solver \n")
+
+
+new_relax_cont = MaxCut_Intersection.solve_new_pb_relaxation(G,node_partition,edge_partition)
+new_relax_conv = MaxCut_Intersection.solve_new_pb_convexe(G,node_partition,edge_partition)
+max_cut_linear_relax = MaxCut_Intersection.solve_max_cut_quadratic_linear_relax(G)
+max_cut_convex_relax = MaxCut_Intersection.solve_max_cut_quadratic_convex_relax(G)
+max_cut_sdp_relax = MaxCut_Intersection.solve_max_cut_sdp_relax_mosek(G)
+
+
+#optimal = MaxCut_Intersection.solve_original_pb(G,node_partition,edge_partition)
+
+
 
 print(f"Relaxation continue (new formulation 5.1) : {new_relax_cont}")
 print(f"Relaxation convexe (new formulation 5.1) : {new_relax_conv}")
@@ -578,54 +670,74 @@ print(f"Relaxation convexe (formulation originale 1.1) : {max_cut_convex_relax}"
 print(f"Relaxation SDP (formulation originale 1.1) : {max_cut_sdp_relax}")
 #print("Optimal :", optimal)
 
+
+
 csv_file = "results.csv"
 
-file_exists = os.path.isfile(csv_file)
+columns = [
+    "instance", "density", "cg_value", "iterations",
+    "quantum_call", "classic_call", "time (s)",
+    "nbr_execution",
+    "nbr_subgraphe", "nbr_intersection_constr",
+    "size_max", "max_usage",
+    "new_linear_relax", "new_relax_conv",
+    "max_cut_linear_relax", "max_cut_convex_relax",
+    "max_cut_sdp_relax"
+]
 
-with open(csv_file, mode="a", newline="") as f:
-    writer = csv.writer(f)
+new_row = {
+    "instance": instance_name,
+    "density": round(len(G.edges()) / (len(G.nodes()) * len(G.nodes())), 2),
+    "cg_value": round(obj_cg, 2),
+    "iterations": it,
+    "quantum_call": nb_call[0],
+    "classic_call": nb_call[1],
+    "time (s)": round(end_CG - start_cg, 2),
+    "nbr_execution": 1,
+    "nbr_subgraphe": len(node_partition),
+    "nbr_intersection_constr": nb_intersections,
+    "size_max": size_max,
+    "max_usage": max_node_usage,
+    "new_linear_relax": round(new_relax_cont, 2),
+    "new_relax_conv": round(new_relax_conv, 2),
+    "max_cut_linear_relax": round(max_cut_linear_relax, 2),
+    "max_cut_convex_relax": round(max_cut_convex_relax, 2),
+    "max_cut_sdp_relax": round(max_cut_sdp_relax, 2)
+}
 
-    # écrire header seulement si fichier n'existe pas
-    if not file_exists:
-        writer.writerow(["instance", "density","cg_value" , "iterations", "time (s)", "nbr_subgraphe", "nbr_node_intersection", "size_max", "max_usage" ,"new_linear_relax", "new_relax_conv", "max_cut_linear_relax", "max_cut_convex_relax", "max_cut_sdp_relax"])
+if os.path.exists(csv_file):
+    df = pd.read_csv(csv_file)
+else:
+    df = pd.DataFrame(columns=columns)
 
-    writer.writerow([
-        instance_name,
-        round(len(G.edges()) / (len(G.nodes()) * len(G.nodes())), 2),
-        round(obj_cg, 2),
-        it,
-        round(end_CG - start_cg, 2),
-        len(node_partition),
-        nb_intersections,
-        size_max,
-        max_node_usage,
-        round(new_relax_cont, 2),
-        round(new_relax_conv, 2),
-        round(max_cut_linear_relax, 2),
-        round(max_cut_convex_relax, 2),
-        round(max_cut_sdp_relax, 2)
-    ])
+if instance_name in df["instance"].values:
 
+    idx = df.index[df["instance"] == instance_name][0]
 
+    n = df.loc[idx, "nbr_execution"]
 
-# for var in master.getVars():
-#     if "lambda" in var.VarName and var.X > 1e-6:
-#         col = columns[var.VarName]
-#         print(f"{var.VarName} = {var.X}")
-#         print(f"  -> subgraph {col['k']}")
-#         print(f"  -> column {col['x']}")
-#         print()
+    # Mise à jour des moyennes
+    for col in ["iterations", "quantum_call", "classic_call", "time (s)"]:
+        df[col] = df[col].astype(float)
+        old = df.loc[idx, col]
+        new = new_row[col]
+        df.loc[idx, col] = (old * n + new) / (n + 1)
 
+    # Nombre d'exécutions
+    df.loc[idx, "nbr_execution"] = n + 1
 
+    # Les autres valeurs sont remplacées par les dernières obtenues
+    for col in [
+        "density", "cg_value",
+        "nbr_subgraphe", "nbr_intersection_constr",
+        "size_max", "max_usage",
+        "new_linear_relax", "new_relax_conv",
+        "max_cut_linear_relax", "max_cut_convex_relax",
+        "max_cut_sdp_relax"
+    ]:
+        df.loc[idx, col] = new_row[col]
 
-# # --- Extraire la solution finale ---
-# solution_finale = {}
-# for var in master.getVars():
-#     if "lambda" in var.VarName and var.X > 1e-6:
-#         col = columns[var.VarName]
-#         x = col["x"]
-#         for node, side in x.items():
-#             solution_finale[node] = round(side)  # float -> int
+else:
+    df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
 
-# # --- Dessiner le graphe avec la solution finale ---
-# draw_graph_solution(solution_finale)
+df.to_csv(csv_file, index=False)

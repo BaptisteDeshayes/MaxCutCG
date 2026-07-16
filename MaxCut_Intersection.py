@@ -281,16 +281,8 @@ def solve_max_cut_quadratic_convex_relax(G):
 
 
 
-def solve_max_cut_sdp_relax_mosek(G, verbose=True):
-    """
-    Solve the SDP relaxation of Max-Cut using MOSEK
 
-    Parameters
-    ----------
-    G : networkx.Graph
-    verbose : bool
-    """
-
+def solve_max_cut_sdp_relax_mosek(G, verbose=False, max_time=5):
     n = len(G.nodes())
     nodes = list(G.nodes())
     index = {node: i for i, node in enumerate(nodes)}
@@ -302,35 +294,49 @@ def solve_max_cut_sdp_relax_mosek(G, verbose=True):
         W[index[i], index[j]] = w
         W[index[j], index[i]] = w
 
-    # SDP variable
     X = cp.Variable((n, n), symmetric=True)
 
-    # Objective (vectorized = plus rapide)
     obj = cp.sum(cp.multiply(W, (1 - X))) / 4
 
-    # Constraints
     constraints = [
-        cp.diag(X) == 1,   # X_ii = 1
-        X >> 0             # PSD
+        cp.diag(X) == 1,
+        X >> 0
     ]
 
-    # Problem
     prob = cp.Problem(cp.Maximize(obj), constraints)
 
-    # Solve with MOSEK
-    prob.solve(
-        solver=cp.MOSEK,
-        verbose=verbose,
-        mosek_params={
+    try:
+        mosek_params = {
             "MSK_DPAR_INTPNT_CO_TOL_REL_GAP": 1e-8,
             "MSK_DPAR_INTPNT_CO_TOL_PFEAS": 1e-8,
             "MSK_DPAR_INTPNT_CO_TOL_DFEAS": 1e-8,
             "MSK_IPAR_PRESOLVE_USE": 0,
-
         }
-    )
 
-    return prob.value
+        # Limite de temps (très utile contre explosion RAM)
+        if max_time is not None:
+            mosek_params["MSK_DPAR_OPTIMIZER_MAX_TIME"] = max_time
+
+        prob.solve(
+            solver=cp.MOSEK,
+            verbose=verbose,
+            mosek_params=mosek_params
+        )
+
+        # Vérifier statut
+        if prob.status not in ["optimal", "optimal_inaccurate"]:
+            return 0
+
+        if prob.value is None or np.isnan(prob.value):
+            return 0
+
+        return prob.value
+
+    except Exception as e:
+        # Ici tu attrapes crash mémoire / solver kill
+        if verbose:
+            print("Solve failed:", e)
+        return 0
 
 
 

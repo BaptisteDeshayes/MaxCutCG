@@ -5,6 +5,7 @@ import tempfile
 import networkx as nx
 import matplotlib.pyplot as plt
 
+
 # ========= 1. Lecture BIQMAC =========
 def read_biqmac_sparse(path):
     G = nx.Graph()
@@ -24,6 +25,7 @@ def read_biqmac_sparse(path):
                 G.add_edge(i, j, weight=w)
     return G
 
+
 # ========= 2. Export METIS =========
 def write_metis(G, path):
     nodes = sorted(G.nodes())
@@ -41,6 +43,7 @@ def write_metis(G, path):
             f.write(" ".join(line) + "\n")
     return nodes
 
+
 # ========= 3. Lire partition =========
 def read_partition(path):
     parts = []
@@ -49,16 +52,22 @@ def read_partition(path):
             parts.append(int(line.strip()))
     return parts
 
+
 # ========= 4. Appel KaHIP =========
 def run_kahip(graph_path, k, imbalance=0.03):
+    # EN loacal
     kaffpa_path = "/home/lipn/env/qantumenv/lib/python3.12/site-packages/bin/kaffpa"
+    # Sur Magi
+    #kaffpa_path = "/home/dist/deshayes/KaHIP/build/kaffpa"
+
     output_path = graph_path + ".part"
     cmd = [
-        kaffpa_path, graph_path,
+        kaffpa_path,
+        graph_path,
         f"--k={k}",
         f"--imbalance={imbalance}",
         "--preconfiguration=strong",
-        f"--output_filename={output_path}"
+        f"--output_filename={output_path}",
     ]
     try:
         subprocess.run(cmd, check=True)
@@ -68,12 +77,13 @@ def run_kahip(graph_path, k, imbalance=0.03):
         raise RuntimeError("KaHIP n'a pas produit de fichier de sortie")
     return read_partition(output_path)
 
+
 # ========= 5. Partition récursive =========
 def partition_with_max_size(G, max_size, imbalance=0.1):
     n = G.number_of_nodes()
     if n <= max_size:
         return [list(G.nodes())]
-    k =  math.ceil((n / max_size)+ 0.05* n)
+    k = math.ceil((n / max_size) + 0.05 * n)
     with tempfile.TemporaryDirectory() as tmp:
         graph_path = os.path.join(tmp, "graph.metis")
         nodes_order = write_metis(G, graph_path)
@@ -90,25 +100,32 @@ def partition_with_max_size(G, max_size, imbalance=0.1):
             result.append(nodes)
     return result
 
+
 # ========= 6. Affichage =========
 def print_subgraphs(subgraphs_nodes):
     for i, nodes in enumerate(subgraphs_nodes):
         print(f"\nSous-graphe {i}: Taille={len(nodes)}, Noeuds={sorted(nodes)}")
 
+
 # ========= 7. Arêtes coupées =========
 def find_cut_edges_updated(G, subgraphs_sets, node_to_blocks):
     # Uniquement les arêtes où u et v n'ont aucun sous-graphe en commun
-    return [(u, v) for u, v in G.edges() if node_to_blocks[u].isdisjoint(node_to_blocks[v])]
+    return [
+        (u, v) for u, v in G.edges() if node_to_blocks[u].isdisjoint(node_to_blocks[v])
+    ]
+
 
 # ========= 8. Correction =========
-def assign_cut_edges(G, subgraphs_nodes, max_size, report_every=100, fusion=True, verbose=False):
+def assign_cut_edges(
+    G, subgraphs_nodes, max_size, report_every=100, fusion=True, verbose=False
+):
     # Initialisation
     node_to_blocks = {n: {i} for i, nodes in enumerate(subgraphs_nodes) for n in nodes}
     subgraphs_sets = [set(nodes) for nodes in subgraphs_nodes]
     cut_edges = find_cut_edges_updated(G, subgraphs_sets, node_to_blocks)
 
     step = 0
-    while  len(cut_edges) > 0:
+    while len(cut_edges) > 0:
         u, v = cut_edges[0]
         added = False
 
@@ -142,7 +159,7 @@ def assign_cut_edges(G, subgraphs_nodes, max_size, report_every=100, fusion=True
         cut_edges = find_cut_edges_updated(G, subgraphs_sets, node_to_blocks)
 
         # Affichage périodique
-        if (step % report_every == 0 or not cut_edges)  and verbose:
+        if (step % report_every == 0 or not cut_edges) and verbose:
             print(f"Étape {step}: {len(cut_edges)} arêtes coupées restantes")
             print(f"Taille des sous-graphes: {[len(s) for s in subgraphs_sets]}")
 
@@ -199,8 +216,15 @@ def compute_edge_partition(G, subgraphs_nodes):
     return edge_partition
 
 
-
-def full_partition(G, k=None, max_size=10, imbalance=0.1, fusion=True, correction_max_size=None, verbose=True):
+def full_partition(
+    G,
+    k=None,
+    max_size=10,
+    imbalance=0.1,
+    fusion=True,
+    correction_max_size=None,
+    verbose=True,
+):
     """
     Pipeline complet de partitionnement :
     1. Partition récursive avec KaHIP
@@ -238,6 +262,7 @@ def full_partition(G, k=None, max_size=10, imbalance=0.1, fusion=True, correctio
     if k is not None:
         # Partition directe avec k
         import tempfile, os
+
         with tempfile.TemporaryDirectory() as tmp:
             graph_path = os.path.join(tmp, "graph.metis")
             nodes_order = write_metis(G, graph_path)
@@ -275,16 +300,11 @@ def full_partition(G, k=None, max_size=10, imbalance=0.1, fusion=True, correctio
 
     # ========= 3. Correction =========
     subgraphs_nodes, subgraphs_sets, node_to_blocks = assign_cut_edges(
-        G,
-        subgraphs_nodes,
-        max_size=correction_max_size,
-        fusion=fusion
+        G, subgraphs_nodes, max_size=correction_max_size, fusion=fusion
     )
 
     # ========= 4. Arêtes coupées APRÈS =========
-    cut_edges_after = find_cut_edges_updated(
-        G, subgraphs_sets, node_to_blocks
-    )
+    cut_edges_after = find_cut_edges_updated(G, subgraphs_sets, node_to_blocks)
 
     if verbose:
         print(f"Arêtes coupées après: {len(cut_edges_after)}")
@@ -302,5 +322,5 @@ def full_partition(G, k=None, max_size=10, imbalance=0.1, fusion=True, correctio
         "partitions_edges": edge_partition,
         "max_usage": max_node_usage,
         "cut_edges_before": cut_edges_before,
-        "cut_edges_after": cut_edges_after
+        "cut_edges_after": cut_edges_after,
     }

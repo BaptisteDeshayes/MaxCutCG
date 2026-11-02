@@ -1,0 +1,5 @@
+instance,density,cg_value,iterations,quantum_call,classic_call,time (s),nbr_execution,nbr_subgraphe,nbr_intersection_constr,size_max,max_usage,new_linear_relax,new_relax_conv,max_cut_linear_relax,max_cut_convex_relax,max_cut_sdp_relax
+pm1s_80.0,0.05,134.0,21.0,459.6666666666667,106.0,3533.1066666666666,3,29,286,10,10,154.0,175.78,154.0,146.72,0
+pm1s_100.0,0.05,216.0,23.75,707.75,159.5,5611.795,4,43,429,10,9,260.0,270.76,260.0,281.8,0
+g05_100.0,0.25,1864.0,32.5,2713.0,766.0,14673.515,2,128,1274,10,22,2475.0,2025.78,2475.0,3080.48,0
+pm1d_100.0,0.49,1340.0,40.4,4473.8,1327.0,105109.954,5,196,1954,10,26,2436.0,1679.67,2436.0,2969.68,0

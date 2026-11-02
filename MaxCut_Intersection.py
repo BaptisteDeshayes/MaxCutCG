@@ -282,7 +282,7 @@ def solve_max_cut_quadratic_convex_relax(G):
 
 
 
-def solve_max_cut_sdp_relax_mosek(G, verbose=False, max_time=5):
+def solve_max_cut_sdp_relax_mosek(G, verbose=False, max_time=100):
     n = len(G.nodes())
     nodes = list(G.nodes())
     index = {node: i for i, node in enumerate(nodes)}

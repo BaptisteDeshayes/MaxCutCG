@@ -2,6 +2,20 @@
 
 This project solves weighted Max-Cut instances using column generation. It partitions the graph into smaller subgraphs, builds a restricted master problem, and repeatedly solves pricing problems to add improving columns.
 
+## Reference
+
+This repository contains the code developed for the research article:
+
+**"Exact Quantum Decomposition for Binary Quadratic Problems"** ([arXiv:XXXX.XXXXX](https://arxiv.org/abs/XXXX.XXXXX)).
+
+The article is authored by:
+
+- **Baptiste Deshayes** — Laboratoire d'Informatique de Paris Nord (LIPN), Université Sorbonne Paris Nord ([deshayes@lipn.univ-paris13.fr](mailto:deshayes@lipn.univ-paris13.fr)).
+- **Silvia Di Gregorio** — Laboratoire d'Informatique de Paris Nord (LIPN), Université Sorbonne Paris Nord ([digregorio@lipn.univ-paris13.fr](mailto:digregorio@lipn.univ-paris13.fr)).
+- **Lucas Létocart** — Laboratoire d'Informatique de Paris Nord (LIPN), Université Sorbonne Paris Nord ([letocart@lipn.univ-paris13.fr](mailto:letocart@lipn.univ-paris13.fr)).
+
+If you use this code in your research, please cite the associated article.
+
 ## How it works
 
 For a graph \(G=(V,E)\) with edge weights \(w_{ij}\), a cut is represented by binary variables \(x_i\). An edge contributes to the cut when its endpoints are assigned to opposite sides:

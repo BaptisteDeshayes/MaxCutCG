@@ -9,15 +9,13 @@ import matplotlib.pyplot as plt
 import colorsys
 import gurobipy as gp
 from gurobipy import GRB
-import Partitioning
 import random
 import MaxCut_Intersection
 import sys
 import os
-import csv
 from tqdm import tqdm
 import time
-import kahip_test
+import kahip_partitioning
 import GAS
 import Dwave_pricing
 import pandas as pd
@@ -452,7 +450,7 @@ if DEBUG:
 
 # result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=G.number_of_nodes(), verbose=DEBUG)
 
-result = kahip_test.full_partition(G, max_size=size_max, verbose=DEBUG)
+result = kahip_partitioning.full_partition(G, max_size=size_max, verbose=DEBUG)
 # if not result["success"]:
 #     #appel deuxieme greedy sans contrainte dure
 #     result = Partitioning.greedy_edge_partition_with_overlap_limit(G, k=size_max, max_usage=G.number_of_nodes(), verbose=DEBUG)

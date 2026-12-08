@@ -6,7 +6,7 @@ This project solves weighted Max-Cut instances using column generation. It parti
 
 This repository contains the code developed for the research article:
 
-**"Decomposition for Binary Quadratic Problems: Combining Exact and Quantum Methods"** ([arXiv:XXXX.XXXXX](https://arxiv.org/abs/XXXX.XXXXX)).
+**"Decomposition for Binary Quadratic Problems: Combining Exact and Quantum Methods"** ([arXiv:2612.07700](https://arxiv.org/abs/2612.07700)).
 
 The article is authored by:
 
